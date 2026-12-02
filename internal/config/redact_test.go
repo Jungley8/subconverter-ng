@@ -177,3 +177,29 @@ func TestSummaryNewFields(t *testing.T) {
 		t.Errorf("Summary missing trusted proxies: %s", out)
 	}
 }
+
+func TestSummaryConfigPresets(t *testing.T) {
+	cfg := Default()
+	if out := cfg.Summary(); strings.Contains(out, "config presets:") {
+		t.Errorf("Summary should omit config presets when empty:\n%s", out)
+	}
+
+	cfg.ConfigPresets = []ConfigPreset{
+		{Name: "ACL4SSR", URL: "https://rules.example.com/acl4ssr.ini?token=supersecret123"},
+		{Name: "Minimal", URL: "https://user:pass@rules.example.com/min.ini?key=mykey"},
+	}
+
+	out := cfg.Summary()
+	if strings.Contains(out, "supersecret123") || strings.Contains(out, "pass") || strings.Contains(out, "mykey") {
+		t.Fatalf("Summary leaked preset secret:\n%s", out)
+	}
+	for _, want := range []string{
+		"  config presets: 2\n",
+		"    - ACL4SSR: https://rules.example.com/acl4ssr.ini?token=***\n",
+		"    - Minimal: https://***@rules.example.com/min.ini?key=***\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Summary missing %q:\n%s", want, out)
+		}
+	}
+}

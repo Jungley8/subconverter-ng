@@ -230,5 +230,12 @@ func (c *Config) Summary() string {
 		b.WriteString("  default config: (none — &config= required per request)\n")
 	}
 
+	if len(c.ConfigPresets) > 0 {
+		fmt.Fprintf(&b, "  config presets: %d\n", len(c.ConfigPresets))
+		for _, p := range c.ConfigPresets {
+			fmt.Fprintf(&b, "    - %s: %s\n", p.Name, RedactURL(p.URL))
+		}
+	}
+
 	return b.String()
 }
