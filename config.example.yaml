@@ -6,7 +6,8 @@
 #   SUBNG_ALLOW_PRIVATE_CIDRS,
 #   SUBNG_RATELIMIT_ENABLED, SUBNG_RATELIMIT_RPM, SUBNG_RATELIMIT_BURST,
 #   SUBNG_TRUSTED_PROXIES (comma-separated), SUBNG_INSERT_URLS (comma-separated),
-#   SUBNG_INSERT_PREPEND, SUBNG_INSERT_ENABLED, SUBNG_DEFAULT_CONFIG_URL
+#   SUBNG_INSERT_PREPEND, SUBNG_INSERT_ENABLED, SUBNG_DEFAULT_CONFIG_URL,
+#   SUBNG_CONFIG_PRESETS (JSON array)
 
 listen: ":25500"
 
@@ -19,6 +20,12 @@ api_access_token: ""
 # wins. When set but the fetch fails, the request fails instead of silently
 # falling back to an empty (rules-less) config.
 default_config_url: ""
+
+# Optional named external INI config presets shown as selectable options in the
+# web UI. Can also be set via SUBNG_CONFIG_PRESETS as a JSON array.
+#config_presets:
+#  - name: "ACL4SSR Online Full"
+#    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full.ini"
 
 fetch:
   # User-Agent sent when fetching subscriptions/rulesets. Many panels only

@@ -4,6 +4,7 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -58,6 +59,11 @@ type Insert struct {
 	Enabled bool     `yaml:"enabled"`
 }
 
+type ConfigPreset struct {
+	Name string `yaml:"name" json:"name"`
+	URL  string `yaml:"url" json:"url"`
+}
+
 type Config struct {
 	Listen         string    `yaml:"listen"`
 	APIAccessToken string    `yaml:"api_access_token"` // optional token protecting /sub and /flushcache
@@ -69,7 +75,8 @@ type Config struct {
 	// groups/rules source) used when a /sub request omits &config=. URL only.
 	// An explicit &config= param always wins. When set but the fetch fails,
 	// the request fails instead of silently falling back to an empty config.
-	DefaultConfigURL string `yaml:"default_config_url"`
+	DefaultConfigURL string         `yaml:"default_config_url"`
+	ConfigPresets    []ConfigPreset `yaml:"config_presets"`
 }
 
 // Default returns a config with sane defaults applied.
@@ -104,7 +111,9 @@ func Load(path string) (*Config, error) {
 			return nil, err
 		}
 	}
-	applyEnv(cfg)
+	if err := applyEnv(cfg); err != nil {
+		return nil, err
+	}
 	if cfg.Fetch.Timeout == 0 {
 		cfg.Fetch.Timeout = 30 * time.Second
 	}
@@ -184,6 +193,35 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("config: invalid default_config_url %q", c.DefaultConfigURL)
 		}
 	}
+	if len(c.ConfigPresets) > 0 {
+		seen := make(map[string]struct{}, len(c.ConfigPresets))
+		for i, p := range c.ConfigPresets {
+			name := strings.TrimSpace(p.Name)
+			if name == "" {
+				return fmt.Errorf("config: config_presets[%d] name cannot be empty", i)
+			}
+			if _, dup := seen[name]; dup {
+				return fmt.Errorf("config: duplicate config_presets name %q", name)
+			}
+			seen[name] = struct{}{}
+
+			rawURL := strings.TrimSpace(p.URL)
+			if rawURL == "" {
+				return fmt.Errorf("config: config_presets[%d] (%q) url cannot be empty", i, name)
+			}
+			u, err := url.Parse(rawURL)
+			if err != nil {
+				return fmt.Errorf("config: invalid config_presets[%d] (%q) url %q: %w", i, name, rawURL, err)
+			}
+			scheme := strings.ToLower(u.Scheme)
+			if scheme != "http" && scheme != "https" {
+				return fmt.Errorf("config: invalid config_presets[%d] (%q) url %q: must be http or https URL", i, name, rawURL)
+			}
+			if u.Host == "" {
+				return fmt.Errorf("config: invalid config_presets[%d] (%q) url %q: missing host", i, name, rawURL)
+			}
+		}
+	}
 	for _, raw := range c.Insert.URLs {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
@@ -212,7 +250,7 @@ func (c *Config) Validate() error {
 	return nil
 }
 
-func applyEnv(cfg *Config) {
+func applyEnv(cfg *Config) error {
 	if v := os.Getenv("SUBNG_LISTEN"); v != "" {
 		cfg.Listen = v
 	}
@@ -293,6 +331,14 @@ func applyEnv(cfg *Config) {
 	if v := strings.TrimSpace(os.Getenv("SUBNG_DEFAULT_CONFIG_URL")); v != "" {
 		cfg.DefaultConfigURL = v
 	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_CONFIG_PRESETS")); v != "" {
+		var presets []ConfigPreset
+		if err := json.Unmarshal([]byte(v), &presets); err != nil {
+			return fmt.Errorf("config: invalid SUBNG_CONFIG_PRESETS: %w", err)
+		}
+		cfg.ConfigPresets = presets
+	}
+	return nil
 }
 
 // parseBool accepts the common truthy/falsey spellings in addition to those
