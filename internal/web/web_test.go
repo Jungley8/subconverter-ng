@@ -53,6 +53,9 @@ func TestHandler_ServesIndex(t *testing.T) {
 		// must say what stops working before the user enables it.
 		"id=\"providerHint\"",
 		"emoji、改名、fdn、去重都不生效",
+		"id=\"configPreset\"",
+		"/config-presets",
+		"规则预设…",
 	} {
 		if !strings.Contains(body, expected) {
 			t.Errorf("expected body to contain %q", expected)
