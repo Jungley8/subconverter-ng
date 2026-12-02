@@ -54,6 +54,8 @@ docker compose up -d
 
 或写进配置文件（见 `config.example.yaml` 的 `default_config_url`）。
 
+如需在 Web UI 提供多个外部配置预设，可在配置文件中设置 `config_presets`（见 `config.example.yaml`），或设置 `SUBNG_CONFIG_PRESETS`。
+
 注意：默认配置抓取失败时**请求直接报错**，不会静默回落到无规则输出——请保证该 URL 可达（启动日志的 `default config:` 行可核对是否生效，token 已脱敏）。
 
 ## 环境变量
@@ -65,6 +67,7 @@ docker compose up -d
 | `SUBNG_FLARESOLVERR_URL` | FlareSolverr 端点 | `http://flaresolverr:8191/v1` |
 | `SUBNG_USER_AGENT` | 抓订阅的 UA | `clash-verge/v1.6.0` |
 | `SUBNG_DEFAULT_CONFIG_URL` | 默认外部 INI 规则配置（远端 URL） | `https://raw.githubusercontent.com/.../config.ini` |
+| `SUBNG_CONFIG_PRESETS` | Web UI 外部配置预设列表（JSON 数组） | `[{"name":"...","url":"..."}]` |
 
 ## 私有镜像拉取
 

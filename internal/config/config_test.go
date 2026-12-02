@@ -359,3 +359,120 @@ func TestAllowPrivateCIDRsFromEnv(t *testing.T) {
 		t.Fatalf("parsed allowlist = %v", got)
 	}
 }
+
+func TestConfigPresetsFromFileAndEnv(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "app.yaml")
+	yamlData := "config_presets:\n  - name: \"ACL4SSR\"\n    url: \"https://example.com/acl4ssr.ini\"\n  - name: \"Minimal\"\n    url: \"http://example.org/minimal.ini\"\n"
+	if err := os.WriteFile(path, []byte(yamlData), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.ConfigPresets) != 2 {
+		t.Fatalf("expected 2 presets from file, got %d: %+v", len(c.ConfigPresets), c.ConfigPresets)
+	}
+	if c.ConfigPresets[0].Name != "ACL4SSR" || c.ConfigPresets[0].URL != "https://example.com/acl4ssr.ini" {
+		t.Errorf("preset[0] mismatch: %+v", c.ConfigPresets[0])
+	}
+	if c.ConfigPresets[1].Name != "Minimal" || c.ConfigPresets[1].URL != "http://example.org/minimal.ini" {
+		t.Errorf("preset[1] mismatch: %+v", c.ConfigPresets[1])
+	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", "   ")
+	c, err = Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.ConfigPresets) != 2 {
+		t.Fatalf("whitespace env wiped YAML presets: %+v", c.ConfigPresets)
+	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", `[{"name":"EnvPreset","url":"https://env.example.com/preset.ini"}]`)
+	c, err = Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.ConfigPresets) != 1 || c.ConfigPresets[0].Name != "EnvPreset" || c.ConfigPresets[0].URL != "https://env.example.com/preset.ini" {
+		t.Fatalf("env override mismatch: %+v", c.ConfigPresets)
+	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", `{not-valid-json`)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for invalid JSON in SUBNG_CONFIG_PRESETS")
+	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", `{"name":"not-an-array"}`)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for non-array JSON in SUBNG_CONFIG_PRESETS")
+	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", `null`)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for null JSON in SUBNG_CONFIG_PRESETS")
+	}
+}
+
+func TestConfig_ValidatePresets(t *testing.T) {
+	cfg := Default()
+	cfg.ConfigPresets = []ConfigPreset{
+		{Name: "  Primary  ", URL: "  https://example.com/primary.ini  "},
+		{Name: "Secondary", URL: "http://example.org/secondary.ini"},
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("valid presets failed validation: %v", err)
+	}
+	if cfg.ConfigPresets[0].Name != "  Primary  " || cfg.ConfigPresets[0].URL != "  https://example.com/primary.ini  " {
+		t.Errorf("Validate mutated ConfigPresets: %+v", cfg.ConfigPresets[0])
+	}
+
+	cases := []struct {
+		name    string
+		presets []ConfigPreset
+	}{
+		{
+			name:    "empty name",
+			presets: []ConfigPreset{{Name: "   ", URL: "https://example.com/a.ini"}},
+		},
+		{
+			name: "duplicate name",
+			presets: []ConfigPreset{
+				{Name: "Main", URL: "https://example.com/a.ini"},
+				{Name: " Main ", URL: "https://example.com/b.ini"},
+			},
+		},
+		{
+			name:    "empty url",
+			presets: []ConfigPreset{{Name: "Main", URL: "   "}},
+		},
+		{
+			name:    "invalid url",
+			presets: []ConfigPreset{{Name: "Main", URL: "://bad-url"}},
+		},
+		{
+			name:    "non-http scheme",
+			presets: []ConfigPreset{{Name: "Main", URL: "ftp://example.com/a.ini"}},
+		},
+		{
+			name:    "missing host",
+			presets: []ConfigPreset{{Name: "Main", URL: "https:///no-host.ini"}},
+		},
+		{
+			name:    "port-only host",
+			presets: []ConfigPreset{{Name: "Main", URL: "https://:8080/a.ini"}},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := Default()
+			c.ConfigPresets = tc.presets
+			if err := c.Validate(); err == nil {
+				t.Fatalf("expected validation error for %s", tc.name)
+			}
+		})
+	}
+}

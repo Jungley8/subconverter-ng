@@ -743,7 +743,12 @@
 
         <div class="field">
           <label for="config">外部配置 config <span class="opt">可选 · 留空用服务端默认</span></label>
-          <input type="text" id="config" placeholder="https://raw.githubusercontent.com/.../config.ini">
+          <div style="display:flex; gap:12px; align-items:center;">
+            <select id="configPreset" hidden aria-label="外部配置预设" style="width:auto; max-width:45%; flex:0 0 auto;">
+              <option value="">规则预设…</option>
+            </select>
+            <input type="text" id="config" placeholder="https://raw.githubusercontent.com/.../config.ini" style="flex:1; min-width:0;">
+          </div>
         </div>
 
         <div class="field">
@@ -1134,6 +1139,64 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     $('ua').value = UA_PRESETS[this.value] || '';
     saveFormState();
   });
+
+  function syncConfigPresetSelection() {
+    var preset = $('configPreset');
+    var val = $('config').value.trim();
+    var matched = '';
+    for (var i = 0; i < preset.options.length; i++) {
+      if (preset.options[i].value === val && val !== '') {
+        matched = val;
+        break;
+      }
+    }
+    preset.value = matched;
+  }
+
+  $('configPreset').addEventListener('change', function () {
+    $('config').value = this.value;
+    saveFormState();
+  });
+
+  $('config').addEventListener('input', syncConfigPresetSelection);
+
+  fetch('/config-presets')
+    .then(function (resp) {
+      if (!resp.ok) {
+        throw new Error('HTTP ' + resp.status);
+      }
+      return resp.json();
+    })
+    .then(function (data) {
+      var preset = $('configPreset');
+      if (!Array.isArray(data) || data.length === 0) {
+        preset.hidden = true;
+        return;
+      }
+      while (preset.options.length > 1) {
+        preset.remove(1);
+      }
+      var added = 0;
+      data.forEach(function (item) {
+        if (!item || typeof item.name !== 'string' || typeof item.url !== 'string' || !item.name || !item.url) {
+          return;
+        }
+        var opt = document.createElement('option');
+        opt.value = item.url;
+        opt.textContent = item.name;
+        preset.appendChild(opt);
+        added++;
+      });
+      if (added > 0) {
+        preset.hidden = false;
+        syncConfigPresetSelection();
+      } else {
+        preset.hidden = true;
+      }
+    })
+    .catch(function () {
+      $('configPreset').hidden = true;
+    });
 
   function buildURL() {
     var subs = $('urls').value.split('\n')

@@ -19,7 +19,7 @@ http://127.0.0.1:25500/
 ### 1. 订阅转换 (⚡)
 
 1. **订阅链接**：在文本框里粘贴机场订阅地址，一行一个，多个会自动用 `|` 合并；也可点击上方「从订阅库导入」快速载入已保存的订阅，或点击「存入订阅库」将当前链接收藏管理。
-2. **外部配置 config**（可选）：填入 INI 规则配置的 URL（兼容 subconverter / ACL4SSR）。
+2. **外部配置 config**（可选）：填入 INI 规则配置的 URL（兼容 subconverter / ACL4SSR）。若服务端配置了 `config_presets`（或 `SUBNG_CONFIG_PRESETS`），输入框旁会显示预设下拉框。选择预设即可一键填入 URL。预设 URL 会公开返回给所有能访问服务端的人，请勿在预设 URL 中放入私有 token。
 3. **目标 target**：下拉选择输出格式 —— `clash`（Clash.Meta / mihomo / Shadowrocket 推荐）、`singbox`、`surge`、`shadowrocket`、`quanx`、`loon`、`v2ray`/`mixed`。
    > **Shadowrocket 说明**：小火箭首页「添加订阅」请选 `clash` 格式（原生支持，自动解析节点与策略组）；若选择 `shadowrocket` 则是 Surge 规则配置，需在客户端底部「配置」页添加。
 4. **选项**：按需勾选 `节点排序`、`节点去重`、`强制 UDP`、`TCP Fast Open`、`跳过证书校验`、`过滤不兼容节点`、`节点名加类型`、`Tailscale 直连`、`允许 emoji`。对应 [URL 参数](url-params.md) 里的 `sort` / `dedup` / `udp` / `tfo` / `scv` / `fdn` / `append_type` / `tailscale` / `emoji`。
