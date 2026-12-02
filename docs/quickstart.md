@@ -77,7 +77,7 @@ subconverter-ng convert \
 
 ## 校验 Release 包
 
-从 GitHub Releases 下载二进制后，先校验 checksum 的签名，再校验压缩包。0.17.0 起的 release 资产已签名：
+从 GitHub Releases 下载二进制后，先校验 checksum 的签名，再校验压缩包。0.17.0 起的 release 提供 cosign 签名的 checksum：
 
 ```bash
 # 需要安装 cosign；把 vX.Y.Z 换成实际的 tag

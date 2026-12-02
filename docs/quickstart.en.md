@@ -77,7 +77,7 @@ You can reuse your existing `config.init` as-is, no changes needed.
 
 ## Verifying release assets
 
-After downloading a binary from GitHub Releases, verify the checksum signature first, then the archives. Releases from 0.17.0 are signed:
+After downloading a binary from GitHub Releases, verify the checksum signature first, then the archives. Releases from 0.17.0 provide a cosign-signed checksum:
 
 ```bash
 # Requires cosign; replace vX.Y.Z with the actual tag
