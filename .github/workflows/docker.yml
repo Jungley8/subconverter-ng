@@ -45,16 +45,27 @@ jobs:
         with:
           images: ghcr.io/jungley8/subconverter-ng
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: "v3.1.6"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: "1.27.x"
+          cache: true
+
+      - name: Install crane
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Build and push
         id: build
@@ -65,7 +76,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.value }}
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ghcr.io/jungley8/subconverter-ng:staging-${{ github.sha }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
@@ -74,3 +85,19 @@ jobs:
 
       - name: Sign the image
         run: cosign sign --yes --registry-referrers-mode=legacy "ghcr.io/jungley8/subconverter-ng@${{ steps.build.outputs.digest }}"
+
+      - name: Promote the signed image tags
+        run: |
+          set -euo pipefail
+          tags="${{ steps.meta.outputs.tags }}"
+          if [ -z "$tags" ]; then
+            echo "no image tags to promote" >&2
+            exit 1
+          fi
+          digest="${{ steps.build.outputs.digest }}"
+          while IFS= read -r ref; do
+            if [ -z "$ref" ]; then
+              continue
+            fi
+            crane tag "ghcr.io/jungley8/subconverter-ng@${digest}" "${ref##*:}"
+          done <<< "$tags"

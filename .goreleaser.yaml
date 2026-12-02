@@ -80,4 +80,4 @@ release:
   draft: true
   prerelease: auto
   footer: |
-    Release assets are signed with cosign. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification steps.
+    The release checksums are signed with cosign. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification steps.

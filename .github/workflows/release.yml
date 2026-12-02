@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
   id-token: write
 
 concurrency:
@@ -35,17 +36,47 @@ jobs:
         with:
           syft-version: "v1.57.2"
 
+      - name: Check the tag is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Wait for the signed image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=""
+          for _ in $(seq 1 60); do
+            id=$(gh run list --workflow=docker.yml --commit "$GITHUB_SHA" --limit 20 --json databaseId,headBranch \
+              -q ".[] | select(.headBranch == \"${GITHUB_REF_NAME}\") | .databaseId" | head -n 1)
+            if [ -n "$id" ]; then
+              break
+            fi
+            sleep 10
+          done
+          if [ -z "$id" ]; then
+            echo "no Docker workflow run for ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          gh run watch "$id" --exit-status
+
       # The bundled compose must run the image built from this tag, not main.
       - name: Pin the bundled compose to this release
         run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          grep -q 'ghcr.io/jungley8/subconverter-ng:latest' docker-compose.yml
           version="${GITHUB_REF_NAME#v}"
           sed -i "s|ghcr.io/jungley8/subconverter-ng:latest|ghcr.io/jungley8/subconverter-ng:${version}|g" docker-compose.yml
+          ! grep -q 'ghcr.io/jungley8/subconverter-ng:latest' docker-compose.yml
 
+      # The compose pin makes the tree dirty; GoReleaser's validate pipe rejects that.
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         with:
           version: "v2.20.3"
-          args: release --clean --draft
+          args: release --clean --draft --skip=validate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

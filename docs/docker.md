@@ -126,6 +126,8 @@ listening on :25500
 ## 健康检查
 
 ```bash
+curl http://127.0.0.1:25500/healthz
+# ok
 curl http://127.0.0.1:25500/version
 # subconverter-ng 0.17.0
 ```

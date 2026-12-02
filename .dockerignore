@@ -10,6 +10,8 @@ bin
 dist
 site
 coverage.out
+.env
+.env.*
 *.md
 *.sbom.json
 docker-compose*.yml

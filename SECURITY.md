@@ -13,7 +13,7 @@ Only the latest release on the `main` branch receives security updates.
 
 ## Verifying Releases
 
-Release assets and container images from 0.17.0 onward are signed with cosign keyless. Container images include SBOM and provenance attestations. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification commands.
+Release checksums are signed with cosign keyless; the checksum file covers the release archives and their SBOMs. Container images are signed and include SBOM and provenance attestations. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification commands.
 
 ## Reporting a Vulnerability
 
