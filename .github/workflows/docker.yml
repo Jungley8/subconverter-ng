@@ -116,6 +116,6 @@ jobs:
               continue
             fi
             cosign verify "$ref" \
-              --certificate-identity-regexp "https://github.com/Jungley8/subconverter-ng/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)" \
+              --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)" \
               --certificate-oidc-issuer "https://token.actions.githubusercontent.com" >/dev/null
           done <<< "$tags"
