@@ -233,7 +233,7 @@ func (c *Config) Summary() string {
 	if len(c.ConfigPresets) > 0 {
 		fmt.Fprintf(&b, "  config presets: %d\n", len(c.ConfigPresets))
 		for _, p := range c.ConfigPresets {
-			fmt.Fprintf(&b, "    - %s: %s\n", p.Name, RedactURL(p.URL))
+			fmt.Fprintf(&b, "    - %s: %s\n", strings.TrimSpace(p.Name), RedactURL(p.URL))
 		}
 	}
 

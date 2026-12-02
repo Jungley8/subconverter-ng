@@ -744,10 +744,10 @@
         <div class="field">
           <label for="config">外部配置 config <span class="opt">可选 · 留空用服务端默认</span></label>
           <div style="display:flex; gap:12px; align-items:center;">
-            <select id="configPreset" hidden style="width:auto; flex:0 0 auto;">
+            <select id="configPreset" hidden style="width:auto; max-width:45%; flex:0 0 auto;">
               <option value="">规则预设…</option>
             </select>
-            <input type="text" id="config" placeholder="https://raw.githubusercontent.com/.../config.ini" style="flex:1;">
+            <input type="text" id="config" placeholder="https://raw.githubusercontent.com/.../config.ini" style="flex:1; min-width:0;">
           </div>
         </div>
 

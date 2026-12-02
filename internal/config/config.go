@@ -217,7 +217,7 @@ func (c *Config) Validate() error {
 			if scheme != "http" && scheme != "https" {
 				return fmt.Errorf("config: invalid config_presets[%d] (%q) url %q: must be http or https URL", i, name, rawURL)
 			}
-			if u.Host == "" {
+			if u.Hostname() == "" {
 				return fmt.Errorf("config: invalid config_presets[%d] (%q) url %q: missing host", i, name, rawURL)
 			}
 		}
@@ -335,6 +335,9 @@ func applyEnv(cfg *Config) error {
 		var presets []ConfigPreset
 		if err := json.Unmarshal([]byte(v), &presets); err != nil {
 			return fmt.Errorf("config: invalid SUBNG_CONFIG_PRESETS: %w", err)
+		}
+		if presets == nil {
+			return errors.New("config: invalid SUBNG_CONFIG_PRESETS: must be a JSON array")
 		}
 		cfg.ConfigPresets = presets
 	}
