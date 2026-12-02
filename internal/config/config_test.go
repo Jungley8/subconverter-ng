@@ -409,6 +409,11 @@ func TestConfigPresetsFromFileAndEnv(t *testing.T) {
 	if _, err := Load(path); err == nil {
 		t.Fatal("expected error for non-array JSON in SUBNG_CONFIG_PRESETS")
 	}
+
+	t.Setenv("SUBNG_CONFIG_PRESETS", `null`)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected error for null JSON in SUBNG_CONFIG_PRESETS")
+	}
 }
 
 func TestConfig_ValidatePresets(t *testing.T) {
@@ -454,6 +459,10 @@ func TestConfig_ValidatePresets(t *testing.T) {
 		{
 			name:    "missing host",
 			presets: []ConfigPreset{{Name: "Main", URL: "https:///no-host.ini"}},
+		},
+		{
+			name:    "port-only host",
+			presets: []ConfigPreset{{Name: "Main", URL: "https://:8080/a.ini"}},
 		},
 	}
 
