@@ -115,9 +115,7 @@ jobs:
             if [ -z "$ref" ]; then
               continue
             fi
-            got=$(crane digest "$ref")
-            if [ "$got" != "$digest" ]; then
-              echo "tag ${ref} points to ${got}, want ${digest}" >&2
-              exit 1
-            fi
+            cosign verify "$ref" \
+              --certificate-identity-regexp "https://github.com/Jungley8/subconverter-ng/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" >/dev/null
           done <<< "$tags"
