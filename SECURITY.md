@@ -11,6 +11,10 @@ Only the latest release on the `main` branch receives security updates.
 | main    | :white_check_mark: |
 | < 0.9.0 | :x:                |
 
+## Verifying Releases
+
+Release assets and container images from 0.17.0 onward are signed with cosign keyless. Container images include SBOM and provenance attestations. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification commands.
+
 ## Reporting a Vulnerability
 
 Do not report security vulnerabilities through public GitHub issues.

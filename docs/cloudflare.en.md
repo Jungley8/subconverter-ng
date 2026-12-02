@@ -38,7 +38,7 @@ First run a standalone FlareSolverr:
 
 ```bash
 docker run -d --name flaresolverr -p 8191:8191 \
-  ghcr.io/flaresolverr/flaresolverr:latest
+  ghcr.io/flaresolverr/flaresolverr:v3.5.2
 ```
 
 Then point subconverter-ng at it:

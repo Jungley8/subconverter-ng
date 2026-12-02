@@ -75,6 +75,23 @@ subconverter-ng convert \
 
 直接复用你现有的 `config.init` 即可，无需改动。
 
+## 校验 Release 包
+
+从 GitHub Releases 下载二进制后，先校验 checksum 的签名，再校验压缩包。0.17.0 起的 release 资产已签名：
+
+```bash
+# 需要安装 cosign；把 vX.Y.Z 换成实际的 tag
+cosign verify-blob \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity 'https://github.com/Jungley8/subconverter-ng/.github/workflows/release.yml@refs/tags/vX.Y.Z' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+
+sha256sum --check --ignore-missing checksums.txt
+```
+
+macOS 没有 `sha256sum` 时，用 `shasum -a 256 -c checksums.txt`。
+
 ## 下一步
 
 - 可视化操作与订阅管理 → [Web 界面](web.md)

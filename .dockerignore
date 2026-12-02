@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.dockerignore
+.goreleaser.yaml
+Makefile
+mkdocs.yml
+docs
+bin
+dist
+site
+coverage.out
+*.md
+*.sbom.json
+docker-compose*.yml
+config.example.yaml
+LICENSE
