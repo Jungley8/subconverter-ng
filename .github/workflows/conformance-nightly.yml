@@ -43,6 +43,7 @@ jobs:
       # latest release rejects that output by design. Pin the last 1.11 release
       # and let the newest release validate every other case.
       - name: Install clients
+        id: install
         env:
           SB_OLD: "1.11.15"
         run: |
@@ -50,18 +51,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/clients"
           cd "$RUNNER_TEMP/clients"
           for v in "$SB_OLD" "$SB"; do
-            curl -fsSL -o "sb-$v.tar.gz" "https://github.com/SagerNet/sing-box/releases/download/v$v/sing-box-$v-linux-amd64.tar.gz"
+            curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "sb-$v.tar.gz" "https://github.com/SagerNet/sing-box/releases/download/v$v/sing-box-$v-linux-amd64.tar.gz"
             tar xzf "sb-$v.tar.gz"
             chmod +x "sing-box-$v-linux-amd64/sing-box"
           done
           echo "CONFORMANCE_SINGBOX=$PWD/sing-box-$SB_OLD-linux-amd64/sing-box,$PWD/sing-box-$SB-linux-amd64/sing-box" >> "$GITHUB_ENV"
-          curl -fsSL -o mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v$MH/mihomo-linux-amd64-v$MH.gz"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v$MH/mihomo-linux-amd64-v$MH.gz"
           # gunzip drops the .gz suffix, so the binary lands as ./mihomo.
           gunzip -f mihomo.gz
           chmod +x mihomo
           echo "CONFORMANCE_MIHOMO=$PWD/mihomo" >> "$GITHUB_ENV"
 
       - name: Run conformance matrix
+        id: conformance
         run: |
           set -o pipefail
           make conformance 2>&1 | tee conformance.log
@@ -69,7 +71,7 @@ jobs:
       # One tracking issue, commented on each time it still fails: a nightly
       # that opens a new issue every night trains people to ignore it.
       - name: Report failure
-        if: failure() && steps.latest.outcome == 'success'
+        if: failure() && steps.conformance.outcome == 'failure'
         run: |
           set -euo pipefail
           title="Conformance failed against the latest sing-box / mihomo"
@@ -91,7 +93,7 @@ jobs:
           fi
 
       - name: Keep the log on failure
-        if: failure()
+        if: failure() && steps.conformance.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
           name: conformance-log
