@@ -87,6 +87,7 @@ docker compose up -d
 |---|---|---|
 | `/sub` | GET | 订阅转换主接口，支持可选 `api_access_token` 与 IP 限流 |
 | `/flushcache` | GET / POST | 手动清空服务端规则与订阅缓存（受限流保护） |
+| `/config-presets` | GET | 返回服务端配置的外部规则预设列表（JSON） |
 | `/healthz` | GET | 存活探针（Liveness Probe） |
 | `/readyz` | GET | 就绪探针（Readiness Probe） |
 | `/version` | GET | 返回当前程序版本及构建 Git Commit |
