@@ -43,7 +43,6 @@ jobs:
       # latest release rejects that output by design. Pin the last 1.11 release
       # and let the newest release validate every other case.
       - name: Install clients
-        id: install
         env:
           SB_OLD: "1.11.15"
         run: |
