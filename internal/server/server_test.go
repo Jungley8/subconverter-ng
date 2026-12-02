@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -771,5 +772,100 @@ func TestHandleSub_ExcludeProtocol(t *testing.T) {
 	p4, _ := proxies4[0].(map[string]any)
 	if p4["type"] != "ss" {
 		t.Errorf("remaining proxy type = %v, want ss", p4["type"])
+	}
+}
+
+func TestHandleConfigPresets_Empty(t *testing.T) {
+	h := New(config.Default()).Handler()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/config-presets", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("Content-Type = %q, want application/json", ct)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store", cc)
+	}
+	if got := strings.TrimSpace(rec.Body.String()); got != "[]" {
+		t.Errorf("body = %q, want []", got)
+	}
+
+	headRec := httptest.NewRecorder()
+	h.ServeHTTP(headRec, httptest.NewRequest(http.MethodHead, "/config-presets", nil))
+	if headRec.Code != http.StatusOK {
+		t.Fatalf("HEAD status = %d, want 200", headRec.Code)
+	}
+	if ct := headRec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("HEAD Content-Type = %q, want application/json", ct)
+	}
+	if headRec.Body.Len() != 0 {
+		t.Errorf("HEAD body = %q, want empty", headRec.Body.String())
+	}
+}
+
+func TestHandleConfigPresets_ConfiguredAndNoLeak(t *testing.T) {
+	cfg := config.Default()
+	cfg.APIAccessToken = "super-secret-api-token"
+	cfg.DefaultConfigURL = "https://secret.example.com/default.ini"
+	cfg.Fetch.Proxy = "http://proxy-user:proxy-pass@127.0.0.1:7890"
+	cfg.Insert.URLs = []string{"ss://secret-insert-node@1.2.3.4:8388"}
+	cfg.ConfigPresets = []config.ConfigPreset{
+		{Name: "  ACL4SSR Online  ", URL: " https://example.com/acl4ssr.ini "},
+		{Name: "Full", URL: "https://example.com/full.ini"},
+	}
+
+	h := New(cfg).Handler()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/config-presets", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+
+	body := rec.Body.String()
+	for _, secret := range []string{
+		cfg.APIAccessToken,
+		cfg.DefaultConfigURL,
+		cfg.Fetch.Proxy,
+		"proxy-pass",
+		"secret-insert-node",
+	} {
+		if strings.Contains(body, secret) {
+			t.Fatalf("response leaked sensitive config %q: %s", secret, body)
+		}
+	}
+
+	var rawItems []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &rawItems); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+	if len(rawItems) != 2 {
+		t.Fatalf("len(presets) = %d, want 2", len(rawItems))
+	}
+	for i, item := range rawItems {
+		if len(item) != 2 {
+			t.Errorf("item[%d] keys = %v, want only name and url", i, item)
+		}
+	}
+	if rawItems[0]["name"] != "ACL4SSR Online" || rawItems[0]["url"] != "https://example.com/acl4ssr.ini" {
+		t.Errorf("item[0] = %v, want trimmed ACL4SSR Online", rawItems[0])
+	}
+	if rawItems[1]["name"] != "Full" || rawItems[1]["url"] != "https://example.com/full.ini" {
+		t.Errorf("item[1] = %v, want Full", rawItems[1])
+	}
+}
+
+func TestHandleConfigPresets_MethodNotAllowed(t *testing.T) {
+	h := New(config.Default()).Handler()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/config-presets", nil))
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("POST status = %d, want 405", rec.Code)
+	}
+	if allow := rec.Header().Get("Allow"); allow != "GET, HEAD" {
+		t.Errorf("Allow = %q, want %q", allow, "GET, HEAD")
 	}
 }

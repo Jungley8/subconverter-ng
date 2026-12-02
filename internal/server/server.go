@@ -86,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/version", s.handleVersion)
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/readyz", s.handleReadyz)
+	mux.HandleFunc("/config-presets", s.handleConfigPresets)
 	mux.Handle("/", web.Handler())
 	return s.logging(mux)
 }
@@ -213,6 +214,28 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("ready\n"))
+}
+
+func (s *Server) handleConfigPresets(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	presets := make([]config.ConfigPreset, 0, len(s.cfg.ConfigPresets))
+	for _, p := range s.cfg.ConfigPresets {
+		presets = append(presets, config.ConfigPreset{
+			Name: strings.TrimSpace(p.Name),
+			URL:  strings.TrimSpace(p.URL),
+		})
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(presets)
 }
 
 func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
