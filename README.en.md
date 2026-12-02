@@ -87,6 +87,7 @@ Convert remote subscriptions or local files offline without running an HTTP daem
 |---|---|---|
 | `/sub` | GET | Core subscription conversion endpoint. Supports `api_access_token` and IP rate-limiting. |
 | `/flushcache` | GET / POST | Clears subscription and ruleset cache (rate-limited). |
+| `/config-presets` | GET | Returns server-configured external config presets as JSON. |
 | `/healthz` | GET | Liveness probe endpoint. |
 | `/readyz` | GET | Readiness probe endpoint. |
 | `/version` | GET | Returns build version and commit hash. |

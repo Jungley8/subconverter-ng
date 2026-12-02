@@ -56,6 +56,8 @@ docker compose up -d
 
 Or set `default_config_url` in the config file (see `config.example.yaml`).
 
+To offer presets in the Web UI, set `config_presets` in the config file (see `config.example.yaml`) or set `SUBNG_CONFIG_PRESETS`.
+
 Note: when the default config fetch fails, **the request errors out** instead of
 silently falling back to a rules-less output — keep that URL reachable (check the
 `default config:` line in the startup log; tokens are redacted).
@@ -69,6 +71,7 @@ silently falling back to a rules-less output — keep that URL reachable (check 
 | `SUBNG_FLARESOLVERR_URL` | FlareSolverr endpoint | `http://flaresolverr:8191/v1` |
 | `SUBNG_USER_AGENT` | UA used when fetching subscriptions | `clash-verge/v1.6.0` |
 | `SUBNG_DEFAULT_CONFIG_URL` | Default external INI rules config (remote URL) | `https://raw.githubusercontent.com/.../config.ini` |
+| `SUBNG_CONFIG_PRESETS` | Web UI external config presets (JSON array) | `[{"name":"...","url":"..."}]` |
 
 ## Pulling a private image
 
