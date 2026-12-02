@@ -6,8 +6,10 @@ CI 会自动构建多架构（`linux/amd64` + `linux/arm64`）镜像并推送到
 
 ```
 ghcr.io/jungley8/subconverter-ng:latest      # main 分支最新
-ghcr.io/jungley8/subconverter-ng:v0.1.0       # 对应 tag
+ghcr.io/jungley8/subconverter-ng:0.17.0      # 对应 release（tag 去掉前缀 v）
 ```
+
+生产环境建议固定一个 release 版本，不要跟随 `latest`。
 
 ## 最简运行
 
@@ -34,6 +36,17 @@ cd subconverter-ng
 export SUBNG_PROXY=socks5://host.docker.internal:1080
 
 docker compose up -d
+```
+
+`compose` 默认拉取 `:latest`（main 分支）。生产环境固定 release，或改用本地构建：
+
+```bash
+# 固定 release 镜像
+SUBNG_IMAGE=ghcr.io/jungley8/subconverter-ng:0.17.0 docker compose up -d
+
+# 本地构建（make docker 生成 subconverter-ng:<version>）
+make docker
+SUBNG_IMAGE=subconverter-ng:<version> docker compose up -d
 ```
 
 `compose` 会拉起两个服务：
@@ -71,11 +84,21 @@ docker compose up -d
 
 ## 私有镜像拉取
 
-GHCR 包默认私有。要么在仓库 Packages 设置里把镜像设为 **public**，要么先登录：
+本仓库的 GHCR 镜像已设为 **public**，可直接拉取。如果你 fork 后自建，GHCR 包默认私有——在仓库 Packages 设置里把镜像设为 **public**，或先登录：
 
 ```bash
 echo $GITHUB_TOKEN | docker login ghcr.io -u <你的用户名> --password-stdin
 docker pull ghcr.io/jungley8/subconverter-ng:latest
+```
+
+## 校验镜像签名
+
+发布镜像使用 cosign keyless 签名。0.17.0 起的版本已签名；更早的版本没有签名。安装 [cosign](https://docs.sigstore.dev/cosign/installation/) 后先验证，再运行：
+
+```bash
+cosign verify ghcr.io/jungley8/subconverter-ng:0.17.0 \
+  --certificate-identity-regexp 'https://github.com/Jungley8/subconverter-ng/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 ## 启动输出
@@ -83,7 +106,7 @@ docker pull ghcr.io/jungley8/subconverter-ng:latest
 `serve` 启动时会打印版本号和**当前生效的配置摘要**，便于核对环境变量 / 配置文件是否被正确加载。敏感信息（代理密码、订阅 token）会自动脱敏，可安全用于日志：
 
 ```text
-subconverter-ng v0.5.0
+subconverter-ng 0.17.0
   listen:         :25500
   user-agent:     (built-in default)
   upstream proxy: socks5://user:***@127.0.0.1:1080
@@ -103,6 +126,8 @@ listening on :25500
 ## 健康检查
 
 ```bash
+curl http://127.0.0.1:25500/healthz
+# ok
 curl http://127.0.0.1:25500/version
-# subconverter-ng v0.5.0
+# subconverter-ng 0.17.0
 ```

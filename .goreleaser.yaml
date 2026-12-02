@@ -2,10 +2,6 @@ version: 2
 
 project_name: subconverter-ng
 
-before:
-  hooks:
-    - go mod tidy
-
 builds:
   - id: default
     main: ./cmd/subconverter-ng
@@ -59,6 +55,19 @@ archives:
 checksum:
   name_template: checksums.txt
 
+sboms:
+  - artifacts: archive
+
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum
+
 changelog:
   sort: asc
   filters:
@@ -68,5 +77,7 @@ changelog:
       - "^chore:"
 
 release:
-  draft: false
+  draft: true
   prerelease: auto
+  footer: |
+    The release checksums are signed with cosign. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification steps.

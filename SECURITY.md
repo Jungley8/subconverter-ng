@@ -11,6 +11,10 @@ Only the latest release on the `main` branch receives security updates.
 | main    | :white_check_mark: |
 | < 0.9.0 | :x:                |
 
+## Verifying Releases
+
+Release checksums are signed with cosign keyless; the checksum file covers the release archives and their SBOMs. Container images are signed and include SBOM and provenance attestations. See [Verifying release assets](https://sub.jungley.net/en/quickstart/) for the verification commands.
+
 ## Reporting a Vulnerability
 
 Do not report security vulnerabilities through public GitHub issues.

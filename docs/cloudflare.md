@@ -38,7 +38,7 @@ docker compose up -d
 
 ```bash
 docker run -d --name flaresolverr -p 8191:8191 \
-  ghcr.io/flaresolverr/flaresolverr:latest
+  ghcr.io/flaresolverr/flaresolverr:v3.5.2
 ```
 
 然后让 subconverter-ng 指向它：

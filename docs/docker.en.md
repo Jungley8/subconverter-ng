@@ -6,8 +6,10 @@ CI automatically builds multi-arch (`linux/amd64` + `linux/arm64`) images and pu
 
 ```
 ghcr.io/jungley8/subconverter-ng:latest      # latest on the main branch
-ghcr.io/jungley8/subconverter-ng:v0.1.0       # the corresponding tag
+ghcr.io/jungley8/subconverter-ng:0.17.0      # the corresponding release (drop the v prefix)
 ```
+
+Pin a release version in production instead of following `latest`.
 
 ## Minimal run
 
@@ -34,6 +36,17 @@ cd subconverter-ng
 export SUBNG_PROXY=socks5://host.docker.internal:1080
 
 docker compose up -d
+```
+
+`compose` pulls `:latest` (the main branch) by default. Pin a release in production, or use a local build:
+
+```bash
+# Pin a release image
+SUBNG_IMAGE=ghcr.io/jungley8/subconverter-ng:0.17.0 docker compose up -d
+
+# Local build (make docker produces subconverter-ng:<version>)
+make docker
+SUBNG_IMAGE=subconverter-ng:<version> docker compose up -d
 ```
 
 `compose` brings up two services:
@@ -75,11 +88,21 @@ silently falling back to a rules-less output — keep that URL reachable (check 
 
 ## Pulling a private image
 
-GHCR packages are private by default. Either set the image to **public** in the repo's Packages settings, or log in first:
+This repository's GHCR images are **public** and can be pulled directly. GHCR packages are private by default for forks — set the image to **public** in the repo's Packages settings, or log in first:
 
 ```bash
 echo $GITHUB_TOKEN | docker login ghcr.io -u <your-username> --password-stdin
 docker pull ghcr.io/jungley8/subconverter-ng:latest
+```
+
+## Verifying the image signature
+
+Release images are signed with cosign keyless. Images from 0.17.0 are signed; earlier versions are not. Install [cosign](https://docs.sigstore.dev/cosign/installation/) and verify before running:
+
+```bash
+cosign verify ghcr.io/jungley8/subconverter-ng:0.17.0 \
+  --certificate-identity-regexp 'https://github.com/Jungley8/subconverter-ng/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 ## Startup output
@@ -90,7 +113,7 @@ correctly. Secrets (proxy passwords, subscription tokens) are redacted, so the
 output is safe to keep in logs:
 
 ```text
-subconverter-ng v0.5.0
+subconverter-ng 0.17.0
   listen:         :25500
   user-agent:     (built-in default)
   upstream proxy: socks5://user:***@127.0.0.1:1080
@@ -110,6 +133,8 @@ listening on :25500
 ## Health check
 
 ```bash
+curl http://127.0.0.1:25500/healthz
+# ok
 curl http://127.0.0.1:25500/version
-# subconverter-ng v0.5.0
+# subconverter-ng 0.17.0
 ```

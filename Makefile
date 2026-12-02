@@ -1,6 +1,7 @@
 BINARY := subconverter-ng
 PKG := ./cmd/subconverter-ng
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+override VERSION := $(patsubst v%,%,$(VERSION))
 
 .PHONY: build test conformance vet run docker clean tidy
 

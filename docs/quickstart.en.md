@@ -75,6 +75,23 @@ Common flags:
 
 You can reuse your existing `config.init` as-is, no changes needed.
 
+## Verifying release assets
+
+After downloading a binary from GitHub Releases, verify the checksum signature first, then the archives. Releases from 0.17.0 provide a cosign-signed checksum:
+
+```bash
+# Requires cosign; replace vX.Y.Z with the actual tag
+cosign verify-blob \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity 'https://github.com/Jungley8/subconverter-ng/.github/workflows/release.yml@refs/tags/vX.Y.Z' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+
+sha256sum --check --ignore-missing checksums.txt
+```
+
+On macOS without `sha256sum`, use `shasum -a 256 -c checksums.txt`.
+
 ## Next steps
 
 - Visual builder & subscription management → [Web UI](web.en.md)

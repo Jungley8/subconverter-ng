@@ -3,8 +3,9 @@
 # flaresolverr service and the SUBNG_FLARESOLVERR_URL line.
 services:
   subconverter-ng:
-    build: .
-    image: ghcr.io/jungley8/subconverter-ng:latest
+    # Pulls the published image. Pin a release with SUBNG_IMAGE, or build
+    # locally with `make docker` and point SUBNG_IMAGE at that image tag.
+    image: ${SUBNG_IMAGE:-ghcr.io/jungley8/subconverter-ng:latest}
     container_name: subconverter-ng
     restart: unless-stopped
     ports:
@@ -21,11 +22,14 @@ services:
       # An explicit &config= param always wins. Example:
       # - SUBNG_DEFAULT_CONFIG_URL=https://raw.githubusercontent.com/you/clash-rule/main/config.init
       - SUBNG_DEFAULT_CONFIG_URL=${SUBNG_DEFAULT_CONFIG_URL:-}
+      # Named external config presets shown in the web UI (JSON array).
+      # Preset URLs are public; do not put private tokens in them. Example:
+      # - SUBNG_CONFIG_PRESETS=[{"name":"ACL4SSR","url":"https://example.com/acl4ssr.ini"}]
     depends_on:
       - flaresolverr
 
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     container_name: flaresolverr
     restart: unless-stopped
     environment:

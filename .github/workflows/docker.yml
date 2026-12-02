@@ -8,25 +8,32 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-push:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0  # need tags so `git describe` can resolve the version
 
       - name: Resolve version
         id: version
-        run: echo "value=$(git describe --tags --always --dirty)" >> "$GITHUB_OUTPUT"
+        run: |
+          value=$(git describe --tags --always --dirty)
+          echo "value=${value#v}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -34,25 +41,81 @@ jobs:
 
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/jungley8/subconverter-ng
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: "1.27.x"
+          cache: true
+
+      - name: Install crane
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Build and push
-        uses: docker/build-push-action@v7
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           build-args: |
             VERSION=${{ steps.version.outputs.value }}
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ghcr.io/jungley8/subconverter-ng:staging-${{ github.sha }}
           labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max,ignore-error=true
+
+      - name: Sign the image
+        run: cosign sign --yes --registry-referrers-mode=legacy "ghcr.io/jungley8/subconverter-ng@${{ steps.build.outputs.digest }}"
+
+      - name: Promote the signed image tags
+        run: |
+          set -euo pipefail
+          tags="${{ steps.meta.outputs.tags }}"
+          if [ -z "$tags" ]; then
+            echo "no image tags to promote" >&2
+            exit 1
+          fi
+          digest="${{ steps.build.outputs.digest }}"
+          while IFS= read -r ref; do
+            if [ -z "$ref" ]; then
+              continue
+            fi
+            tag="${ref##*:}"
+            for attempt in 1 2 3; do
+              if crane tag "ghcr.io/jungley8/subconverter-ng@${digest}" "$tag"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "failed to promote ${ref}" >&2
+                exit 1
+              fi
+              sleep 2
+            done
+          done <<< "$tags"
+          while IFS= read -r ref; do
+            if [ -z "$ref" ]; then
+              continue
+            fi
+            cosign verify "$ref" \
+              --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/docker.yml@refs/(heads/main|tags/v.*)" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" >/dev/null
+          done <<< "$tags"
