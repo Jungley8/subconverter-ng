@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           id=""
-          for _ in $(seq 1 60); do
+          for _ in $(seq 1 120); do
             id=$(gh run list --workflow=docker.yml --commit "$GITHUB_SHA" --limit 20 --json databaseId,headBranch \
               -q ".[] | select(.headBranch == \"${GITHUB_REF_NAME}\") | .databaseId" | head -n 1)
             if [ -n "$id" ]; then
@@ -60,6 +60,13 @@ jobs:
             exit 1
           fi
           gh run watch "$id" --exit-status
+
+      - name: Verify the signed image
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cosign verify "ghcr.io/jungley8/subconverter-ng:${version}" \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/docker.yml@${GITHUB_REF}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
       # The bundled compose must run the image built from this tag, not main.
       - name: Pin the bundled compose to this release

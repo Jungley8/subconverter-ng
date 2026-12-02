@@ -99,5 +99,25 @@ jobs:
             if [ -z "$ref" ]; then
               continue
             fi
-            crane tag "ghcr.io/jungley8/subconverter-ng@${digest}" "${ref##*:}"
+            tag="${ref##*:}"
+            for attempt in 1 2 3; do
+              if crane tag "ghcr.io/jungley8/subconverter-ng@${digest}" "$tag"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "failed to promote ${ref}" >&2
+                exit 1
+              fi
+              sleep 2
+            done
+          done <<< "$tags"
+          while IFS= read -r ref; do
+            if [ -z "$ref" ]; then
+              continue
+            fi
+            got=$(crane digest "$ref")
+            if [ "$got" != "$digest" ]; then
+              echo "tag ${ref} points to ${got}, want ${digest}" >&2
+              exit 1
+            fi
           done <<< "$tags"
