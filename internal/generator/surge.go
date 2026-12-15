@@ -365,6 +365,9 @@ func (r *surgeRenderer) nodeLine(n *proxy.Proxy) (string, string) {
 			parts = append(parts, "flow="+flow)
 		}
 		parts = append(parts, surgeTransportParts(flavor, c)...)
+		if cb(c, "udp") {
+			parts = append(parts, "udp-relay=true")
+		}
 		if cb(c, "tfo") {
 			parts = append(parts, "tfo=true")
 		}
@@ -590,6 +593,9 @@ func loonNodeLine(n *proxy.Proxy) (string, bool) {
 		parts = append(parts, "transport="+firstNonEmptyStr(cs(c, "network"), "tcp"))
 		parts = append(parts, loonWSParts(c)...)
 		parts = append(parts, loonTLSParts(c)...)
+		if cb(c, "udp") {
+			parts = append(parts, "udp=true")
+		}
 		if cb(c, "tfo") {
 			parts = append(parts, "fast-open=true")
 		}
@@ -604,6 +610,9 @@ func loonNodeLine(n *proxy.Proxy) (string, bool) {
 		parts = append(parts, loonWSParts(c)...)
 		if cb(c, "skip-cert-verify") {
 			parts = append(parts, "skip-cert-verify=true")
+		}
+		if cb(c, "udp") {
+			parts = append(parts, "udp=true")
 		}
 		if cb(c, "tfo") {
 			parts = append(parts, "fast-open=true")
@@ -626,6 +635,9 @@ func loonNodeLine(n *proxy.Proxy) (string, bool) {
 		}
 		if flow := cs(c, "flow"); flow != "" {
 			parts = append(parts, "flow="+flow)
+		}
+		if cb(c, "udp") {
+			parts = append(parts, "udp=true")
 		}
 		if cb(c, "tfo") {
 			parts = append(parts, "fast-open=true")

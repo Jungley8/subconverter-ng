@@ -581,3 +581,43 @@ func TestSurgeWireGuardIPv6EndpointBracketed(t *testing.T) {
 		t.Errorf("IPv6 endpoint must be bracketed:\n%s", out)
 	}
 }
+
+func TestSurgeProtocolLines_TFO(t *testing.T) {
+	makeNodes := func() []*proxy.Proxy {
+		snell := proxy.New("snell", "SN", "sn.example.com", 443)
+		snell.Clash["psk"] = "snpsk"
+		snell.Clash["version"] = 4
+
+		anytls := proxy.New("anytls", "AT", "at.example.com", 443)
+		anytls.Clash["password"] = "atpass"
+
+		ssh := proxy.New("ssh", "SH", "ssh.example.com", 22)
+		ssh.Clash["username"] = "root"
+		ssh.Clash["password"] = "sshpw"
+
+		trustTunnel := proxy.New("trusttunnel", "TT", "tt.example.com", 443)
+		trustTunnel.Clash["username"] = "u"
+		trustTunnel.Clash["password"] = "tp"
+
+		return []*proxy.Proxy{snell, anytls, ssh, trustTunnel}
+	}
+
+	_, outOn := renderSurgeFamily(t, flavorSurge, makeNodes(), Options{ListOnly: true, TFO: true})
+	for _, prefix := range []string{"SN = snell,", "AT = anytls,", "SH = ssh,", "TT = trust-tunnel,"} {
+		var line string
+		for _, l := range strings.Split(outOn, "\n") {
+			if strings.HasPrefix(l, prefix) {
+				line = l
+				break
+			}
+		}
+		if !strings.Contains(line, "tfo=true") {
+			t.Errorf("%q with TFO=true missing tfo=true: %q", prefix, line)
+		}
+	}
+
+	_, outOff := renderSurgeFamily(t, flavorSurge, makeNodes(), Options{ListOnly: true, TFO: false})
+	if strings.Contains(outOff, "tfo=true") {
+		t.Errorf("with TFO=false must omit tfo=true:\n%s", outOff)
+	}
+}

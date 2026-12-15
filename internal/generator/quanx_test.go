@@ -107,3 +107,31 @@ func TestGenerateQuanX_ListOnly(t *testing.T) {
 		t.Errorf("quanx list must omit policy/filter: %s", out)
 	}
 }
+
+func TestGenerateQuanX_UDP(t *testing.T) {
+	resOn, err := GenerateQuanX(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outOn := string(resOn.Output)
+	for _, prefix := range []string{"trojan=", "vless="} {
+		var line string
+		for _, l := range strings.Split(outOn, "\n") {
+			if strings.HasPrefix(l, prefix) {
+				line = l
+				break
+			}
+		}
+		if !strings.Contains(line, "udp-relay=true") {
+			t.Errorf("quanx %q with UDP=true missing udp-relay=true: %q", prefix, line)
+		}
+	}
+
+	resOff, err := GenerateQuanX(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(resOff.Output), "udp-relay=true") {
+		t.Errorf("quanx with UDP=false must omit udp-relay=true:\n%s", resOff.Output)
+	}
+}

@@ -125,7 +125,7 @@ The declared version also selects the sing-box config schema (from the official 
 Same idea as the original subconverter `clash.proxy-provider` template. The converter stops fetching and inlining nodes. It emits a Clash.Meta skeleton with `proxy-providers`. mihomo fetches the subscription and refreshes nodes at `provider_interval`. Groups and rules stay server-side.
 
 - Each http(s) `url=` entry becomes one `sub-N` provider. Share-link entries such as `ss://` are still parsed and inlined locally.
-- `&ua=` sets the provider `header.User-Agent`. `&include=` / `&exclude=` become `filter` / `exclude-filter` and keep applying to nodes the client fetches later. `&udp=` / `&scv=` become `override`.
+- `&ua=` sets the provider `header.User-Agent`. `&include=` / `&exclude=` become `filter` / `exclude-filter` and keep applying to nodes the client fetches later. `&udp=` / `&tfo=` / `&scv=` become `override`.
 - Groups: `[]literal` selectors in the INI `custom_proxy_group` stay as `proxies:` members. Regex selectors become a group-level `filter` plus `use:` (native mihomo behavior, so region groups keep working). With no external config, a minimal "Rocket selector / auto-select" pair is generated.
 - Not applied: emoji, rename, fdn, dedup, and protocol version gating do not touch provider payloads. The client sees the provider's raw nodes.
 - Combining this with `template=` or an explicit non-clash `target=` returns 400.

@@ -118,6 +118,9 @@ func singboxSnellOutbound(n *proxy.Proxy) (map[string]any, bool) {
 	} else if mode := cs(c, "mode"); mode != "" {
 		base["mode"] = mode
 	}
+	if cb(c, "tfo") {
+		base["tcp_fast_open"] = true
+	}
 	return base, true
 }
 
@@ -143,6 +146,9 @@ func singboxSSHOutbound(n *proxy.Proxy) map[string]any {
 	}
 	if hka := splitAny(c["host-key-algorithms"]); len(hka) > 0 {
 		base["host_key_algorithms"] = hka
+	}
+	if cb(c, "tfo") {
+		base["tcp_fast_open"] = true
 	}
 	return base
 }

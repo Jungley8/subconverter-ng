@@ -485,3 +485,53 @@ func TestGenerateSingboxProtocolSkips(t *testing.T) {
 		t.Errorf("Proxy members = %v, want [OK]", group)
 	}
 }
+
+func TestGenerateSingboxSnellAndSSH_TFO(t *testing.T) {
+	renderTags := func(t *testing.T, tfo bool) map[string]map[string]any {
+		t.Helper()
+		nodes := []*proxy.Proxy{
+			sbProtocolNode("snell", "SnellTFO", map[string]any{
+				"psk": "snell-pass", "version": 4,
+			}),
+			sbProtocolNode("ssh", "SSHTFO", map[string]any{
+				"username": "root", "password": "pw",
+			}),
+		}
+		res, err := GenerateSingbox(context.Background(), nodes, &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, TFO: tfo})
+		if err != nil {
+			t.Fatalf("GenerateSingbox: %v", err)
+		}
+		var doc struct {
+			Outbounds []map[string]any `json:"outbounds"`
+		}
+		if err := json.Unmarshal(res.Output, &doc); err != nil {
+			t.Fatalf("invalid JSON: %v", err)
+		}
+		tags := make(map[string]map[string]any, len(doc.Outbounds))
+		for _, ob := range doc.Outbounds {
+			tag, _ := ob["tag"].(string)
+			tags[tag] = ob
+		}
+		return tags
+	}
+
+	tagsOn := renderTags(t, true)
+	for _, tag := range []string{"SnellTFO", "SSHTFO"} {
+		if tagsOn[tag] == nil {
+			t.Fatalf("%s outbound missing when TFO=true", tag)
+		}
+		if tagsOn[tag]["tcp_fast_open"] != true {
+			t.Errorf("%s tcp_fast_open = %v, want true", tag, tagsOn[tag]["tcp_fast_open"])
+		}
+	}
+
+	tagsOff := renderTags(t, false)
+	for _, tag := range []string{"SnellTFO", "SSHTFO"} {
+		if tagsOff[tag] == nil {
+			t.Fatalf("%s outbound missing when TFO=false", tag)
+		}
+		if _, ok := tagsOff[tag]["tcp_fast_open"]; ok {
+			t.Errorf("%s must omit tcp_fast_open when TFO=false: %v", tag, tagsOff[tag])
+		}
+	}
+}

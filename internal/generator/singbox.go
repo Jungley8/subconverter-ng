@@ -440,7 +440,7 @@ func nodeSingboxOutbound(n *proxy.Proxy) (map[string]any, bool) {
 	}
 	if cb(c, "tfo") {
 		switch n.Type {
-		case "ss", "vmess", "vless", "trojan", "socks5", "socks":
+		case "ss", "vmess", "vless", "trojan", "socks5", "socks", "http", "anytls":
 			base["tcp_fast_open"] = true
 		}
 	}

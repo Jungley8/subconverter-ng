@@ -198,6 +198,9 @@ func surgeSnellParts(c map[string]any) []string {
 	if mode := cs(c, "mode"); mode != "" {
 		parts = append(parts, "mode="+mode)
 	}
+	if cb(c, "tfo") {
+		parts = append(parts, "tfo=true")
+	}
 	return parts
 }
 
@@ -244,6 +247,9 @@ func surgeAnytlsParts(c map[string]any) []string {
 	if alpn := joinAny(c["alpn"]); alpn != "" {
 		parts = append(parts, "alpn="+alpn)
 	}
+	if cb(c, "tfo") {
+		parts = append(parts, "tfo=true")
+	}
 	return parts
 }
 
@@ -261,8 +267,11 @@ func surgeSSHParts(c map[string]any) ([]string, string) {
 		}
 		return nil, "ssh needs a password or a Keystore item"
 	}
-	parts := []string{"ssh", cs(c, "server"), strconv.Itoa(ci(c, "port")), "username=" + user}
-	return append(parts, "password="+pass), ""
+	parts := []string{"ssh", cs(c, "server"), strconv.Itoa(ci(c, "port")), "username=" + user, "password=" + pass}
+	if cb(c, "tfo") {
+		parts = append(parts, "tfo=true")
+	}
+	return parts, ""
 }
 
 func surgeMasqueParts(c map[string]any) []string {
@@ -308,6 +317,9 @@ func surgeTrustTunnelParts(c map[string]any) []string {
 	}
 	if k := cs(c, "client-random-auth-key"); k != "" {
 		parts = append(parts, "client-random-auth-key="+k)
+	}
+	if cb(c, "tfo") {
+		parts = append(parts, "tfo=true")
 	}
 	return parts
 }

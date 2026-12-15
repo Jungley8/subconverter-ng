@@ -718,3 +718,53 @@ func TestGenerateSingbox_ListOnly(t *testing.T) {
 		t.Errorf("singbox list output must omit route/dns/inbounds: %v", doc)
 	}
 }
+
+func TestGenerateSingbox_TFO_HTTP_AnyTLS(t *testing.T) {
+	decodeTags := func(t *testing.T, tfo bool) map[string]map[string]any {
+		t.Helper()
+		httpNode := proxy.New("http", "HTTP1", "h.example.com", 8080)
+		httpNode.Clash["username"] = "u"
+		httpNode.Clash["password"] = "p"
+
+		anytlsNode := proxy.New("anytls", "AT1", "at.example.com", 443)
+		anytlsNode.Clash["password"] = "atpass"
+		anytlsNode.Clash["sni"] = "at.example.com"
+
+		res, err := GenerateSingbox(context.Background(), []*proxy.Proxy{httpNode, anytlsNode}, &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, TFO: tfo})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Outbounds []map[string]any `json:"outbounds"`
+		}
+		if err := json.Unmarshal(res.Output, &doc); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		tags := make(map[string]map[string]any, len(doc.Outbounds))
+		for _, ob := range doc.Outbounds {
+			tag, _ := ob["tag"].(string)
+			tags[tag] = ob
+		}
+		return tags
+	}
+
+	tagsOn := decodeTags(t, true)
+	for _, tag := range []string{"HTTP1", "AT1"} {
+		if tagsOn[tag] == nil {
+			t.Fatalf("%s outbound missing when TFO=true", tag)
+		}
+		if tagsOn[tag]["tcp_fast_open"] != true {
+			t.Errorf("%s tcp_fast_open = %v, want true", tag, tagsOn[tag]["tcp_fast_open"])
+		}
+	}
+
+	tagsOff := decodeTags(t, false)
+	for _, tag := range []string{"HTTP1", "AT1"} {
+		if tagsOff[tag] == nil {
+			t.Fatalf("%s outbound missing when TFO=false", tag)
+		}
+		if _, ok := tagsOff[tag]["tcp_fast_open"]; ok {
+			t.Errorf("%s must omit tcp_fast_open when TFO=false: %v", tag, tagsOff[tag])
+		}
+	}
+}

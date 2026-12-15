@@ -229,3 +229,68 @@ func TestGenerateLoon_Enhancements(t *testing.T) {
 		t.Errorf("loon wireguard wrong:\n%s", out)
 	}
 }
+
+func TestGenerateSurgeFamily_UDP(t *testing.T) {
+	findLine := func(out, prefix string) string {
+		for _, line := range strings.Split(out, "\n") {
+			if strings.HasPrefix(line, prefix) {
+				return line
+			}
+		}
+		return ""
+	}
+
+	t.Run("surge and shadowrocket vless udp-relay", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			gen  func(context.Context, []*proxy.Proxy, *extconfig.Config, Fetcher, Options) (*Result, error)
+		}{
+			{"surge", GenerateSurge},
+			{"shadowrocket", GenerateShadowrocket},
+		} {
+			resOn, err := tc.gen(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			lineOn := findLine(string(resOn.Output), "US = vless,")
+			if !strings.Contains(lineOn, "udp-relay=true") {
+				t.Errorf("%s vless with UDP=true missing udp-relay=true: %q", tc.name, lineOn)
+			}
+
+			resOff, err := tc.gen(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: false})
+			if err != nil {
+				t.Fatal(err)
+			}
+			lineOff := findLine(string(resOff.Output), "US = vless,")
+			if strings.Contains(lineOff, "udp-relay=true") {
+				t.Errorf("%s vless with UDP=false must omit udp-relay=true: %q", tc.name, lineOff)
+			}
+		}
+	})
+
+	t.Run("loon vmess trojan vless udp", func(t *testing.T) {
+		resOn, err := GenerateLoon(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		outOn := string(resOn.Output)
+		for _, prefix := range []string{"JP = vmess,", "SG = trojan,", "US = VLESS,"} {
+			line := findLine(outOn, prefix)
+			if !strings.Contains(line, "udp=true") {
+				t.Errorf("loon %q with UDP=true missing udp=true: %q", prefix, line)
+			}
+		}
+
+		resOff, err := GenerateLoon(context.Background(), surgeNodes(t), &extconfig.Config{}, fakeFetcher{}, Options{ListOnly: true, UDP: false})
+		if err != nil {
+			t.Fatal(err)
+		}
+		outOff := string(resOff.Output)
+		for _, prefix := range []string{"JP = vmess,", "SG = trojan,", "US = VLESS,"} {
+			line := findLine(outOff, prefix)
+			if strings.Contains(line, "udp=true") {
+				t.Errorf("loon %q with UDP=false must omit udp=true: %q", prefix, line)
+			}
+		}
+	})
+}
