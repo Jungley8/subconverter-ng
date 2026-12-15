@@ -364,3 +364,108 @@ func TestGenerateClashProvider_FilterFlagsStayIsolated(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateClashProvider_TFOOverride(t *testing.T) {
+	resOn, err := GenerateClashProvider(context.Background(), nil, &extconfig.Config{}, fakeFetcher{}, Options{
+		ProviderMode: true,
+		ProviderURLs: []string{"https://airport.example/sub"},
+		TFO:          true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var docOn struct {
+		ProxyProviders map[string]struct {
+			Override map[string]any `yaml:"override"`
+		} `yaml:"proxy-providers"`
+	}
+	if err := yaml.Unmarshal(resOn.Output, &docOn); err != nil {
+		t.Fatal(err)
+	}
+	if docOn.ProxyProviders["sub-1"].Override["tfo"] != true {
+		t.Errorf("override = %v, want tfo: true", docOn.ProxyProviders["sub-1"].Override)
+	}
+
+	resOff, err := GenerateClashProvider(context.Background(), nil, &extconfig.Config{}, fakeFetcher{}, Options{
+		ProviderMode: true,
+		ProviderURLs: []string{"https://airport.example/sub"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(resOff.Output), "tfo:") {
+		t.Errorf("tfo leaked when TFO is false:\n%s", resOff.Output)
+	}
+}
+
+func TestGenerateClashProvider_UseRuleProviders(t *testing.T) {
+	const ini = "[custom]\n" +
+		"enable_rule_generator=true\n" +
+		"custom_proxy_group=🚀 Proxy`select`.*\n" +
+		"ruleset=🚀 Proxy,https://example.com/rules/proxy.list\n" +
+		"ruleset=🚀 Proxy,[]FINAL\n"
+	cfg := extconfig.Parse([]byte(ini))
+	res, err := GenerateClashProvider(context.Background(), nil, cfg, fakeFetcher{}, Options{
+		ProviderMode:     true,
+		ProviderURLs:     []string{"https://airport.example/sub"},
+		UseRuleProviders: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		RuleProviders map[string]map[string]any `yaml:"rule-providers"`
+		Rules         []string                  `yaml:"rules"`
+	}
+	if err := yaml.Unmarshal(res.Output, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.RuleProviders) != 1 || doc.RuleProviders["provider_1"]["url"] != "https://example.com/rules/proxy.list" {
+		t.Errorf("rule-providers = %v, want provider_1 for proxy.list", doc.RuleProviders)
+	}
+	joined := strings.Join(doc.Rules, "\n")
+	if !strings.Contains(joined, "RULE-SET,provider_1,🚀 Proxy") || !strings.Contains(joined, "MATCH,🚀 Proxy") {
+		t.Errorf("rules missing RULE-SET or MATCH:\n%s", joined)
+	}
+
+	const iniWithBase = ini + "overwrite_original_rules=true\nclash_rule_base=https://example.com/base.yml\n"
+	cfgBase := extconfig.Parse([]byte(iniWithBase))
+	base := "mixed-port: 7890\nrules:\n  - MATCH,BASE\n"
+	resBase, err := GenerateClashProvider(context.Background(), nil, cfgBase, fakeFetcher{"base.yml": []byte(base)}, Options{
+		ProviderMode:     true,
+		ProviderURLs:     []string{"https://airport.example/sub"},
+		UseRuleProviders: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outBase := string(resBase.Output)
+	if !strings.Contains(outBase, "rule-providers:") || !strings.Contains(outBase, "RULE-SET,provider_1,🚀 Proxy") {
+		t.Errorf("clash_rule_base output missing rule-providers or RULE-SET:\n%s", outBase)
+	}
+}
+
+func TestGenerateClashProvider_DefaultTailscalePrepend(t *testing.T) {
+	res, err := GenerateClashProvider(context.Background(), nil, &extconfig.Config{}, fakeFetcher{}, Options{
+		ProviderMode: true,
+		ProviderURLs: []string{"https://airport.example/sub"},
+		Tailscale:    true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Rules []string `yaml:"rules"`
+	}
+	if err := yaml.Unmarshal(res.Output, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Rules) < 3 {
+		t.Fatalf("rules = %v, want tailscale rules + MATCH", doc.Rules)
+	}
+	if doc.Rules[0] != "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve" ||
+		doc.Rules[1] != "IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve" ||
+		doc.Rules[len(doc.Rules)-1] != "MATCH,🚀 节点选择" {
+		t.Errorf("rules = %v, want tailscale DIRECT rules ahead of MATCH", doc.Rules)
+	}
+}

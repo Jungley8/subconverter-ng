@@ -107,6 +107,9 @@ func nodeShareLink(n *proxy.Proxy) (string, bool) {
 		if flow := cs(c, "flow"); flow != "" {
 			q.Set("flow", flow)
 		}
+		if (cb(c, "tls") || len(ro) > 0) && cb(c, "skip-cert-verify") {
+			q.Set("allowInsecure", "1")
+		}
 		applyV2RayTransportQuery(q, c)
 		return "vless://" + cs(c, "uuid") + "@" + hostport + "?" + q.Encode() + frag, true
 
