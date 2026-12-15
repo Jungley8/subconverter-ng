@@ -1231,7 +1231,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
       if ($(k).checked) { params.push(k + '=true'); }
     });
-    if (!$('emoji').checked) { params.push('emoji=false'); }
+    params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'));
 
     var proxy = $('proxy').value.trim();
     if (proxy) { params.push('proxy=' + encodeURIComponent(proxy)); }

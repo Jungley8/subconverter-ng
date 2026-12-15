@@ -27,8 +27,8 @@ func TestParseWireGuard_Full(t *testing.T) {
 	if !ok || len(rsv) != 3 || rsv[2] != 3 {
 		t.Errorf("reserved wrong: %v", p.Clash["reserved"])
 	}
-	if p.Clash["udp"] != true {
-		t.Error("udp should be true")
+	if _, ok := p.Clash["udp"]; ok {
+		t.Errorf("udp should be omitted when absent in URI, got %v", p.Clash["udp"])
 	}
 }
 

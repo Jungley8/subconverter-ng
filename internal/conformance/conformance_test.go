@@ -345,6 +345,7 @@ func TestClashClientAcceptsOutput(t *testing.T) {
 		{"inline-rules", "acl4ssr.ini", false, false},
 		{"rule-providers", "acl4ssr-remote.ini", false, true},
 		{"proxy-providers", "acl4ssr.ini", true, false},
+		{"proxy-providers-rule-providers", "acl4ssr-remote.ini", true, true},
 	}
 
 	for _, tc := range cases {
@@ -363,6 +364,12 @@ func TestClashClientAcceptsOutput(t *testing.T) {
 			}
 			if tc.noExpand {
 				req.Gen.UseRuleProviders = true
+			}
+			if tc.provider && tc.noExpand {
+				req.Gen.UDP = true
+				req.Gen.TFO = true
+				req.Gen.SkipCertVerify = true
+				req.Gen.Tailscale = true
 			}
 			out := run(t, fixtures(t), req)
 
@@ -393,6 +400,7 @@ func TestSingboxProtocolMatrix(t *testing.T) {
 		SubURLs:   []string{fixtureBase + "/protocols.yaml"},
 		ConfigURL: fixtureBase + "/singbox.ini",
 	}
+	req.Gen.TFO = true
 	out := run(t, fixtures(t), req)
 
 	path := writeConfig(t, "config.json", out)

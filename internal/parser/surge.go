@@ -219,7 +219,7 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		p := proxy.New("ss", name, server, port)
 		p.Set("cipher", params["encrypt-method"])
 		p.Set("password", params["password"])
-		if boolish(params["udp-relay"]) {
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
 			p.SetRaw("udp", true)
 		}
 		if boolish(params["tfo"]) {
@@ -249,7 +249,7 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		if len(posArgs) > 1 {
 			p.Set("password", posArgs[1])
 		}
-		if boolish(params["udp-relay"]) {
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
 			p.SetRaw("udp", true)
 		}
 		if boolish(params["tfo"]) {
@@ -268,6 +268,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		p := proxy.New("vmess", name, server, port)
 		p.Set("uuid", firstNonEmptyStr(params["username"], params["uuid"]))
 		p.Set("cipher", "auto")
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+			p.SetRaw("udp", true)
+		}
 		if boolish(params["tfo"]) {
 			p.SetRaw("tfo", true)
 		}
@@ -286,6 +289,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		p.Set("uuid", firstNonEmptyStr(params["username"], params["uuid"]))
 		if flow := params["flow"]; flow != "" {
 			p.Set("flow", flow)
+		}
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+			p.SetRaw("udp", true)
 		}
 		if boolish(params["tfo"]) {
 			p.SetRaw("tfo", true)
@@ -346,7 +352,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 	case "trojan":
 		p := proxy.New("trojan", name, server, port)
 		p.Set("password", params["password"])
-		p.SetRaw("udp", true)
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+			p.SetRaw("udp", true)
+		}
 		p.SetRaw("tls", true)
 		if sni := params["sni"]; sni != "" {
 			p.Set("sni", sni)
@@ -430,6 +438,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 	case "anytls":
 		p := proxy.New("anytls", name, server, port)
 		p.Set("password", params["password"])
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+			p.SetRaw("udp", true)
+		}
 		if sni := params["sni"]; sni != "" {
 			p.Set("sni", sni)
 		}
@@ -439,12 +450,18 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		if alpn := params["alpn"]; alpn != "" {
 			p.Set("alpn", splitALPN(alpn))
 		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "ssh":
 		p := proxy.New("ssh", name, server, port)
 		p.Set("username", firstNonEmptyStr(params["username"], params["user"]))
 		p.Set("password", params["password"])
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "masque":
@@ -492,10 +509,16 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		p.Set("congestion-controller", params["congestion-controller"])
 		p.Set("bbr-profile", params["bbr-profile"])
 		p.Set("client-random-auth-key", params["client-random-auth-key"])
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "socks5", "socks5-tls":
 		p := proxy.New("socks5", name, server, port)
+		if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+			p.SetRaw("udp", true)
+		}
 		if len(posArgs) > 0 {
 			p.Set("username", posArgs[0])
 		}
@@ -514,6 +537,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 				p.Set("sni", sni)
 			}
 		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "http", "https":
@@ -529,6 +555,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 			if sni := params["sni"]; sni != "" {
 				p.Set("sni", sni)
 			}
+		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
 		}
 		return p, nil
 
@@ -655,6 +684,9 @@ func parseSurgeSnell(name, server string, port int, params map[string]string) (*
 	if boolish(params["reuse"]) {
 		p.SetRaw("reuse", true)
 	}
+	if boolish(params["tfo"]) {
+		p.SetRaw("tfo", true)
+	}
 	if params["udp-port"] != "" {
 		p.SetRaw("udp", true)
 		if n := atoiPort(params["udp-port"]); n > 0 {
@@ -733,7 +765,9 @@ func parseSurgeWireGuardSection(name, section string, sections map[string]map[st
 			p.Set("reserved", vals)
 		}
 	}
-	p.SetRaw("udp", true)
+	if boolish(fields["udp-relay"]) || boolish(fields["udp"]) {
+		p.SetRaw("udp", true)
+	}
 	return p, nil
 }
 
@@ -762,7 +796,9 @@ func parseSurgeWireGuardInline(name, server string, port int, params map[string]
 			p.Set("reserved", vals)
 		}
 	}
-	p.SetRaw("udp", true)
+	if boolish(params["udp-relay"]) || boolish(params["udp"]) {
+		p.SetRaw("udp", true)
+	}
 	return p
 }
 

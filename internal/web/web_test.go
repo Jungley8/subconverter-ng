@@ -56,6 +56,7 @@ func TestHandler_ServesIndex(t *testing.T) {
 		"id=\"configPreset\"",
 		"/config-presets",
 		"规则预设…",
+		"params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'))",
 	} {
 		if !strings.Contains(body, expected) {
 			t.Errorf("expected body to contain %q", expected)

@@ -126,7 +126,7 @@ sing-box 协议能力表（best-effort，依据 sing-box 官方 release notes）
 拉取订阅并更新节点（分组/规则保持服务端模板编排）。
 
 - 每个 http(s) 的 `url=` 条目 → 一个 `sub-N` provider；`ss://` 等分享链接条目仍被解析为本地内联节点
-- `&ua=` → provider 的 `header.User-Agent`；`&include=` / `&exclude=` → `filter` / `exclude-filter`（对客户端新拉取的节点持续生效）；`&udp` / `&scv` → `override`
+- `&ua=` → provider 的 `header.User-Agent`；`&include=` / `&exclude=` → `filter` / `exclude-filter`（对客户端新拉取的节点持续生效）；`&udp` / `&tfo` / `&scv` → `override`
 - 分组：INI `custom_proxy_group` 的 `[]字面量` 保持 `proxies:` 成员；**正则选择器映射为组级 `filter` + `use:`**（mihomo 原生能力，region 分组照常工作）；无外部配置时生成「🚀 节点选择 / ♻️ 自动选择」最小分组
 - **不适用**：emoji、rename、fdn、dedup 等服务端节点处理不作用于 provider 载荷（客户端看到机场原始节点）；协议版本门控同理
 - 与 `template=` 或非 clash 的显式 `target=` 同用会返回 400

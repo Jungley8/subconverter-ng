@@ -94,3 +94,41 @@ func TestGenerateV2ray_SkipsUnsupported(t *testing.T) {
 		t.Errorf("SkippedNodes = %v, want the mieru node named", res.SkippedNodes)
 	}
 }
+
+func TestGenerateV2ray_VLESSAllowInsecure(t *testing.T) {
+	tlsNode := proxy.New("vless", "TLS", "1.1.1.1", 443)
+	tlsNode.Clash["uuid"] = "uuid-tls"
+	tlsNode.Clash["tls"] = true
+	tlsNode.Clash["skip-cert-verify"] = true
+
+	realityNode := proxy.New("vless", "Reality", "2.2.2.2", 443)
+	realityNode.Clash["uuid"] = "uuid-reality"
+	realityNode.Clash["reality-opts"] = map[string]any{"public-key": "PUB", "short-id": "ab"}
+	realityNode.Clash["skip-cert-verify"] = true
+
+	plainNode := proxy.New("vless", "Plain", "3.3.3.3", 80)
+	plainNode.Clash["uuid"] = "uuid-plain"
+	plainNode.Clash["skip-cert-verify"] = true
+
+	res, err := GenerateV2ray(context.Background(), []*proxy.Proxy{tlsNode, realityNode, plainNode}, &extconfig.Config{}, fakeFetcher{}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := base64.StdEncoding.DecodeString(string(res.Output))
+	if err != nil {
+		t.Fatalf("output not base64: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(decoded)), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("got %d links, want 3:\n%s", len(lines), decoded)
+	}
+	if !strings.Contains(lines[0], "security=tls") || !strings.Contains(lines[0], "allowInsecure=1") {
+		t.Errorf("TLS node = %q, want security=tls and allowInsecure=1", lines[0])
+	}
+	if !strings.Contains(lines[1], "security=reality") || !strings.Contains(lines[1], "allowInsecure=1") {
+		t.Errorf("Reality node = %q, want security=reality and allowInsecure=1", lines[1])
+	}
+	if !strings.Contains(lines[2], "security=none") || strings.Contains(lines[2], "allowInsecure") {
+		t.Errorf("Plain node = %q, want security=none without allowInsecure", lines[2])
+	}
+}

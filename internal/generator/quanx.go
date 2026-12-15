@@ -220,6 +220,9 @@ func quanxNodeLine(n *proxy.Proxy) (string, bool) {
 		if flow := cs(c, "flow"); flow != "" {
 			parts = append(parts, "flow="+flow)
 		}
+		if cb(c, "udp") {
+			parts = append(parts, "udp-relay=true")
+		}
 		if cb(c, "tfo") {
 			parts = append(parts, "fast-open=true")
 		}
@@ -243,6 +246,9 @@ func quanxNodeLine(n *proxy.Proxy) (string, bool) {
 					parts = append(parts, "obfs-host="+h)
 				}
 			}
+		}
+		if cb(c, "udp") {
+			parts = append(parts, "udp-relay=true")
 		}
 		if cb(c, "tfo") {
 			parts = append(parts, "fast-open=true")

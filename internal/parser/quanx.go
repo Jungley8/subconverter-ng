@@ -169,6 +169,9 @@ func parseQuanXNode(typ, rest string) (*proxy.Proxy, error) {
 		p.Set("uuid", params["password"])
 		p.Set("cipher", firstNonEmptyString(params["method"], "auto"))
 		p.SetRaw("alterId", 0)
+		if boolish(params["udp-relay"]) {
+			p.SetRaw("udp", true)
+		}
 		applyQuanXVMessTransport(p, params, skipCert)
 		if cs(p.Clash, "uuid") == "" {
 			return nil, fmt.Errorf("vmess needs password)")
@@ -182,6 +185,9 @@ func parseQuanXNode(typ, rest string) (*proxy.Proxy, error) {
 		p.SetRaw("tls", true)
 		if skipCert {
 			p.SetRaw("skip-cert-verify", true)
+		}
+		if boolish(params["udp-relay"]) {
+			p.SetRaw("udp", true)
 		}
 		if cs(p.Clash, "password") == "" {
 			return nil, fmt.Errorf("trojan needs password)")
@@ -204,6 +210,9 @@ func parseQuanXNode(typ, rest string) (*proxy.Proxy, error) {
 		p := proxy.New("socks5", name, host, port)
 		p.Set("username", params["username"])
 		p.Set("password", params["password"])
+		if boolish(params["udp-relay"]) {
+			p.SetRaw("udp", true)
+		}
 		return p, nil
 	}
 	return nil, fmt.Errorf("unsupported type %s", typ)

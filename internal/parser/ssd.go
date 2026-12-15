@@ -21,6 +21,7 @@ type ssdDoc struct {
 	Port       int         `json:"port"`
 	Encryption string      `json:"encryption"`
 	Password   string      `json:"password"`
+	UDP        any         `json:"udp"`
 	Servers    []ssdServer `json:"servers"`
 }
 
@@ -32,6 +33,7 @@ type ssdServer struct {
 	Plugin        string `json:"plugin"`
 	PluginOptions string `json:"plugin_options"`
 	Remarks       string `json:"remarks"`
+	UDP           any    `json:"udp"`
 }
 
 // looksLikeSSD reports whether s is an ssd:// subscription URI.
@@ -83,7 +85,9 @@ func parseSSD(uri string) (nodes []*proxy.Proxy, skipped []string, ok bool) {
 		p := proxy.New("ss", name, host, port)
 		p.Set("cipher", enc)
 		p.Set("password", pw)
-		p.SetRaw("udp", true)
+		if anyBoolish(s.UDP) || (s.UDP == nil && anyBoolish(doc.UDP)) {
+			p.SetRaw("udp", true)
+		}
 		if s.Plugin != "" {
 			spec := s.Plugin
 			if s.PluginOptions != "" {

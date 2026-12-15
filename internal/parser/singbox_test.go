@@ -238,3 +238,33 @@ func TestParseSingboxJSON_ArrayAndOtherProtocols(t *testing.T) {
 		t.Errorf("bad wg reserved: %v", wg.Clash["reserved"])
 	}
 }
+
+func TestParseSingboxJSON_TCPFastOpen(t *testing.T) {
+	jsonArray := `[
+		{"tag":"AT-TFO","type":"anytls","server":"1.2.3.4","server_port":443,"password":"pw","tcp_fast_open":true},
+		{"tag":"AT-NO","type":"anytls","server":"1.2.3.4","server_port":443,"password":"pw"},
+		{"tag":"SN-TFO","type":"snell","server":"1.2.3.4","server_port":8388,"psk":"psk","version":4,"tcp_fast_open":true},
+		{"tag":"SSH-TFO","type":"ssh","server":"1.2.3.4","server_port":22,"user":"u","password":"pw","tcp_fast_open":true},
+		{"tag":"SK-TFO","type":"socks","server":"1.2.3.4","server_port":1080,"username":"u","password":"pw","tcp_fast_open":true},
+		{"tag":"SK5-TFO","type":"socks5","server":"1.2.3.4","server_port":1080,"username":"u","password":"pw","tcp_fast_open":true},
+		{"tag":"HTTP-TFO","type":"http","server":"1.2.3.4","server_port":8080,"username":"u","password":"pw","tcp_fast_open":true}
+	]`
+	nodes, skipped, err := parseSingboxJSON(jsonArray)
+	if err != nil {
+		t.Fatalf("parseSingboxJSON error: %v", err)
+	}
+	if len(skipped) != 0 || len(nodes) != 7 {
+		t.Fatalf("nodes=%d skipped=%v, want 7 nodes", len(nodes), skipped)
+	}
+	for i, n := range nodes {
+		if n.Name == "AT-NO" {
+			if _, has := n.Clash["tfo"]; has {
+				t.Errorf("node[%d] %s: tfo = %v, want omitted", i, n.Name, n.Clash["tfo"])
+			}
+			continue
+		}
+		if n.Clash["tfo"] != true {
+			t.Errorf("node[%d] %s: tfo = %v, want true", i, n.Name, n.Clash["tfo"])
+		}
+	}
+}

@@ -63,6 +63,22 @@ func boolish(s string) bool {
 	return false
 }
 
+// anyBoolish reports whether a loosely-typed JSON value (bool, number, or
+// string) means "on".
+func anyBoolish(v any) bool {
+	switch t := v.(type) {
+	case bool:
+		return t
+	case float64:
+		return t != 0
+	case int:
+		return t != 0
+	case string:
+		return boolish(t)
+	}
+	return false
+}
+
 // splitHostPort splits "host:port", correctly handling bracketed IPv6 hosts
 // like "[2001:db8::1]:443".
 func splitHostPort(hostport string) (host string, port int) {

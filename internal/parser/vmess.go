@@ -27,6 +27,7 @@ type vmessJSON struct {
 	SNI  string `json:"sni"`
 	ALPN string `json:"alpn"`
 	FP   string `json:"fp"`
+	UDP  any    `json:"udp"`
 }
 
 func parseVMess(uri string) (*proxy.Proxy, error) {
@@ -57,7 +58,9 @@ func parseVMess(uri string) (*proxy.Proxy, error) {
 		cipher = "auto"
 	}
 	p.Set("cipher", cipher)
-	p.SetRaw("udp", true)
+	if anyBoolish(v.UDP) {
+		p.SetRaw("udp", true)
+	}
 
 	if strings.EqualFold(v.TLS, "tls") {
 		p.SetRaw("tls", true)

@@ -33,6 +33,8 @@ func parseAnyTLS(uri string) (*proxy.Proxy, error) {
 	if alpn := q.Get("alpn"); alpn != "" {
 		p.Set("alpn", splitALPN(alpn))
 	}
-	p.SetRaw("udp", true)
+	if boolish(q.Get("udp")) || boolish(q.Get("udp-relay")) {
+		p.SetRaw("udp", true)
+	}
 	return p, nil
 }

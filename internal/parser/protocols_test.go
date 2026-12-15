@@ -68,8 +68,11 @@ func TestParseSSR(t *testing.T) {
 	if p.Clash["protocol-param"] != "64" || p.Clash["obfs-param"] != "breakwa11.moe" {
 		t.Errorf("proto/obfs param = %v/%v", p.Clash["protocol-param"], p.Clash["obfs-param"])
 	}
-	if p.Name != "SSR Node" || p.Clash["udp"] != true {
-		t.Errorf("name/udp = %v/%v", p.Name, p.Clash["udp"])
+	if p.Name != "SSR Node" {
+		t.Errorf("name = %v", p.Name)
+	}
+	if _, ok := p.Clash["udp"]; ok {
+		t.Errorf("udp should be omitted when absent in URI, got %v", p.Clash["udp"])
 	}
 }
 
@@ -84,8 +87,11 @@ func TestParseSOCKS_PlainAndBase64(t *testing.T) {
 	if p.Clash["username"] != "user" || p.Clash["password"] != "pass" {
 		t.Errorf("user/pass = %v/%v", p.Clash["username"], p.Clash["password"])
 	}
-	if p.Clash["udp"] != true || p.Name != "SK" {
-		t.Errorf("udp/name = %v/%v", p.Clash["udp"], p.Name)
+	if p.Name != "SK" {
+		t.Errorf("name = %v", p.Name)
+	}
+	if _, ok := p.Clash["udp"]; ok {
+		t.Errorf("udp should be omitted when absent in URI, got %v", p.Clash["udp"])
 	}
 
 	// base64(user:pass) in userinfo, via socks:// alias.
@@ -148,8 +154,11 @@ func TestParseAnyTLS(t *testing.T) {
 	if p.Clash["password"] != "mypassword" || p.Clash["sni"] != "sni.example.com" {
 		t.Errorf("password/sni = %v/%v", p.Clash["password"], p.Clash["sni"])
 	}
-	if p.Clash["skip-cert-verify"] != true || p.Clash["udp"] != true {
-		t.Errorf("skip/udp = %v/%v", p.Clash["skip-cert-verify"], p.Clash["udp"])
+	if p.Clash["skip-cert-verify"] != true {
+		t.Errorf("skip-cert-verify = %v", p.Clash["skip-cert-verify"])
+	}
+	if _, ok := p.Clash["udp"]; ok {
+		t.Errorf("udp should be omitted when absent in URI, got %v", p.Clash["udp"])
 	}
 	if alpn, ok := p.Clash["alpn"].([]string); !ok || len(alpn) != 2 {
 		t.Errorf("alpn = %v", p.Clash["alpn"])

@@ -87,6 +87,9 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 		if opts.UDP {
 			override["udp"] = true
 		}
+		if opts.TFO {
+			override["tfo"] = true
+		}
 		if opts.SkipCertVerify {
 			override["skip-cert-verify"] = true
 		}
@@ -102,15 +105,23 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 	}
 	groups = dropSkippedGroupRefs(groups, skipped, res)
 	var rules []string
+	var ruleProviders map[string]any
 	if len(groups) == 0 {
 		// No external config: without a group the config is unroutable, so
 		// synthesize the minimal select + url-test pair over the providers.
 		groups = defaultProviderGroups(providerNames)
 		rules = []string{"MATCH,🚀 节点选择"}
+		if opts.Tailscale {
+			rules = append(tailscaleRuleLines(), rules...)
+		}
 	} else {
-		var skipped []string
-		rules, skipped = buildRules(ctx, cfg, f, opts)
-		res.SkippedRules = skipped
+		if opts.UseRuleProviders {
+			rules, ruleProviders, res.SkippedRules = buildRuleProviders(cfg, opts)
+		} else {
+			var skippedRules []string
+			rules, skippedRules = buildRules(ctx, cfg, f, opts)
+			res.SkippedRules = skippedRules
+		}
 	}
 
 	proxiesNode, err := proxiesNode(proxies)
@@ -122,6 +133,7 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 	out.Proxies = proxiesNode
 	out.ProxyProviders = providers
 	out.ProxyGroups = groups
+	out.RuleProviders = ruleProviders
 	out.Rules = rules
 
 	if cfg.ClashRuleBase != "" {
@@ -151,6 +163,13 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 				return nil, err
 			}
 			setMappingValue(root, "rules", rulesNode)
+			if ruleProviders != nil {
+				ruleProvidersNode, err := yamlNode(ruleProviders)
+				if err != nil {
+					return nil, err
+				}
+				setMappingValue(root, "rule-providers", ruleProvidersNode)
+			}
 		case opts.Tailscale:
 			rulesNode, err := prependRules(existing, tailscaleRuleLines())
 			if err != nil {

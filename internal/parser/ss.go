@@ -71,7 +71,9 @@ func parseSS(uri string) (*proxy.Proxy, error) {
 	p := proxy.New("ss", name, host, port)
 	p.Set("cipher", method)
 	p.Set("password", password)
-	p.SetRaw("udp", true)
+	if boolish(query.Get("udp")) || boolish(query.Get("udp-relay")) {
+		p.SetRaw("udp", true)
+	}
 
 	// SIP003 plugins (obfs / v2ray-plugin) carried in ?plugin=
 	if plugin := query.Get("plugin"); plugin != "" {
