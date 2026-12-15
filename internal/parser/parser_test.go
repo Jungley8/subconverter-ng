@@ -109,6 +109,18 @@ func TestParseVLESS_RealityAndTLS(t *testing.T) {
 	if alpn, ok := p2.Clash["alpn"].([]string); !ok || len(alpn) != 2 {
 		t.Errorf("alpn = %v", p2.Clash["alpn"])
 	}
+	if _, has := p2.Clash["client-fingerprint"]; has {
+		t.Errorf("client-fingerprint should be omitted for tls without fp, got %v", p2.Clash["client-fingerprint"])
+	}
+
+	realityNoFP := "vless://uuid@us.com:443?security=reality&sni=ms.com&pbk=KEY&sid=ab&flow=xtls-rprx-vision&type=tcp#US2"
+	p3, err := parseVLESS(realityNoFP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p3.Clash["client-fingerprint"] != "chrome" {
+		t.Errorf("client-fingerprint = %v, want chrome", p3.Clash["client-fingerprint"])
+	}
 }
 
 func TestParseTrojan_GRPCAndWS(t *testing.T) {

@@ -66,7 +66,7 @@ func parseSSR(uri string) (*proxy.Proxy, error) {
 	p.Set("obfs", obfs)
 	p.Set("protocol-param", protoParam)
 	p.Set("obfs-param", obfsParam)
-	if boolish(q.Get("udp")) {
+	if boolish(q.Get("udp")) || boolish(q.Get("udp-relay")) {
 		p.SetRaw("udp", true)
 	}
 	return p, nil

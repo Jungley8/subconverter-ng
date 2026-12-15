@@ -273,6 +273,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		p := proxy.New("anytls", tag, server, port)
 		p.Set("password", cs(ob, "password"))
 		extractSingboxTLS(p, cmap(ob, "tls"))
+		if cb(ob, "tcp_fast_open") {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "snell":
@@ -302,6 +305,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 			p.Set("obfs-opts", opts)
 		}
 		p.Set("mode", cs(ob, "mode"))
+		if cb(ob, "tcp_fast_open") {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "ssh":
@@ -315,6 +321,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		}
 		if algs := stringList(ob["host_key_algorithms"]); len(algs) > 0 {
 			p.Set("host-key-algorithms", algs)
+		}
+		if cb(ob, "tcp_fast_open") {
+			p.SetRaw("tfo", true)
 		}
 		return p, nil
 
@@ -337,6 +346,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		p := proxy.New("socks5", tag, server, port)
 		p.Set("username", cs(ob, "username"))
 		p.Set("password", cs(ob, "password"))
+		if cb(ob, "tcp_fast_open") {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "http":
@@ -344,6 +356,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		p.Set("username", cs(ob, "username"))
 		p.Set("password", cs(ob, "password"))
 		extractSingboxTLS(p, cmap(ob, "tls"))
+		if cb(ob, "tcp_fast_open") {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "wireguard":

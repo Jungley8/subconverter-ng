@@ -204,3 +204,32 @@ func TestParseSurge_SectionNameMissing(t *testing.T) {
 		t.Errorf("nodes=%d skipped=%v, want 0/1", len(nodes), skipped)
 	}
 }
+
+func TestParseSurge_TFO(t *testing.T) {
+	conf := `[Proxy]
+SN = snell, sn.example.com, 8388, psk=snpsk, version=4, tfo=true
+AT = anytls, at.example.com, 443, password=atp, tfo=true
+SSH = ssh, ssh.example.com, 2222, username=alice, password=alicepw, tfo=true
+TT = trust-tunnel, tt.example.com, 443, username=tu, password=tp, tfo=true
+SK5 = socks5, sk.example.com, 1080, username=u, password=p, tfo=true
+SK5TLS = socks5-tls, skt.example.com, 1080, username=u, password=p, tfo=true
+HTTP = http, h.example.com, 8080, username=u, password=p, tfo=true
+HTTPS = https, hs.example.com, 443, username=u, password=p, tfo=true
+HTTP-NO = http, h2.example.com, 8080, username=u, password=p
+`
+	nodes, skipped, err := parseSurge(conf)
+	if err != nil || len(skipped) != 0 {
+		t.Fatalf("parse failed: skipped=%v err=%v", skipped, err)
+	}
+	if len(nodes) != 9 {
+		t.Fatalf("got %d nodes, want 9", len(nodes))
+	}
+	for i := 0; i < 8; i++ {
+		if nodes[i].Clash["tfo"] != true {
+			t.Errorf("%s: Clash[tfo] = %v, want true", nodes[i].Name, nodes[i].Clash["tfo"])
+		}
+	}
+	if _, has := nodes[8].Clash["tfo"]; has {
+		t.Errorf("%s: Clash[tfo] = %v, want omitted", nodes[8].Name, nodes[8].Clash["tfo"])
+	}
+}

@@ -20,11 +20,11 @@ func parseSOCKS(uri string) (*proxy.Proxy, error) {
 		return nil, fmt.Errorf("socks: %w", err)
 	}
 
+	q := u.Query()
 	var host, username, password string
 	var port int
 
 	if strings.HasPrefix(strings.ToLower(uri), "tg://") {
-		q := u.Query()
 		host = q.Get("server")
 		port = atoiPort(q.Get("port"))
 		username = q.Get("user")
@@ -65,7 +65,7 @@ func parseSOCKS(uri string) (*proxy.Proxy, error) {
 	p := proxy.New("socks5", name, host, port)
 	p.Set("username", username)
 	p.Set("password", password)
-	if boolish(u.Query().Get("udp")) {
+	if boolish(q.Get("udp")) || boolish(q.Get("udp-relay")) {
 		p.SetRaw("udp", true)
 	}
 	return p, nil

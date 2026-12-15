@@ -28,7 +28,7 @@ func parseVLESS(uri string) (*proxy.Proxy, error) {
 
 	p := proxy.New("vless", name, host, port)
 	p.Set("uuid", uuid)
-	if boolish(q.Get("udp")) {
+	if boolish(q.Get("udp")) || boolish(q.Get("udp-relay")) {
 		p.SetRaw("udp", true)
 	}
 	if flow := q.Get("flow"); flow != "" {
@@ -57,7 +57,7 @@ func parseVLESS(uri string) (*proxy.Proxy, error) {
 		}
 		p.Set("servername", sni)
 		fp := q.Get("fp")
-		if fp == "" {
+		if fp == "" && security == "reality" {
 			fp = "chrome"
 		}
 		p.Set("client-fingerprint", fp)

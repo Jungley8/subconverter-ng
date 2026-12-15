@@ -450,12 +450,18 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		if alpn := params["alpn"]; alpn != "" {
 			p.Set("alpn", splitALPN(alpn))
 		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "ssh":
 		p := proxy.New("ssh", name, server, port)
 		p.Set("username", firstNonEmptyStr(params["username"], params["user"]))
 		p.Set("password", params["password"])
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "masque":
@@ -503,6 +509,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 		p.Set("congestion-controller", params["congestion-controller"])
 		p.Set("bbr-profile", params["bbr-profile"])
 		p.Set("client-random-auth-key", params["client-random-auth-key"])
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "socks5", "socks5-tls":
@@ -528,6 +537,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 				p.Set("sni", sni)
 			}
 		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
+		}
 		return p, nil
 
 	case "http", "https":
@@ -543,6 +555,9 @@ func parseSurgeLine(typ, name, server string, port int, extra []string) (*proxy.
 			if sni := params["sni"]; sni != "" {
 				p.Set("sni", sni)
 			}
+		}
+		if boolish(params["tfo"]) {
+			p.SetRaw("tfo", true)
 		}
 		return p, nil
 
@@ -668,6 +683,9 @@ func parseSurgeSnell(name, server string, port int, params map[string]string) (*
 	p.SetRaw("version", version)
 	if boolish(params["reuse"]) {
 		p.SetRaw("reuse", true)
+	}
+	if boolish(params["tfo"]) {
+		p.SetRaw("tfo", true)
 	}
 	if params["udp-port"] != "" {
 		p.SetRaw("udp", true)

@@ -115,6 +115,61 @@ func TestParserUDPFlagPreservedOnlyWhenExplicit(t *testing.T) {
 			wantUDP: true,
 		},
 		{
+			name:    "ssr with udp-relay=1",
+			input:   uri("ssr", b64("1.2.3.4:1234:origin:aes-128-cfb:plain:"+b64("pw")+"/?remarks="+b64("SSR3")+"&udp-relay=1")),
+			wantUDP: true,
+		},
+		{
+			name:    "vless with udp-relay=1",
+			input:   uri("vless", "11111111-1111-1111-1111-111111111111@1.2.3.4:443?type=tcp&udp-relay=1#VL3"),
+			wantUDP: true,
+		},
+		{
+			name:    "trojan with udp-relay=1",
+			input:   uri("trojan", "pw@1.2.3.4:443?sni=host.local&udp-relay=1#TR3"),
+			wantUDP: true,
+		},
+		{
+			name:    "socks5 with udp-relay=1",
+			input:   uri("socks5", "u:p@1.2.3.4:1080?udp-relay=1#SK3"),
+			wantUDP: true,
+		},
+		{
+			name:    "anytls with udp-relay=1",
+			input:   uri("anytls", "pw@1.2.3.4:443?sni=host.local&udp-relay=1#AT3"),
+			wantUDP: true,
+		},
+		{
+			name:    "quanx vmess without udp",
+			input:   "vmess=1.2.3.4:443, method=auto, password=11111111-1111-1111-1111-111111111111, tag=QXV1\n",
+			wantUDP: false,
+		},
+		{
+			name:    "quanx vmess with udp-relay=true",
+			input:   "vmess=1.2.3.4:443, method=auto, password=11111111-1111-1111-1111-111111111111, udp-relay=true, tag=QXV2\n",
+			wantUDP: true,
+		},
+		{
+			name:    "quanx trojan without udp",
+			input:   "trojan=1.2.3.4:443, password=pw, tls-host=host.local, tag=QXT1\n",
+			wantUDP: false,
+		},
+		{
+			name:    "quanx trojan with udp-relay=true",
+			input:   "trojan=1.2.3.4:443, password=pw, tls-host=host.local, udp-relay=true, tag=QXT2\n",
+			wantUDP: true,
+		},
+		{
+			name:    "quanx socks5 without udp",
+			input:   "socks5=1.2.3.4:1080, username=u, password=p, tag=QXS1\n",
+			wantUDP: false,
+		},
+		{
+			name:    "quanx socks5 with udp-relay=true",
+			input:   "socks5=1.2.3.4:1080, username=u, password=p, udp-relay=true, tag=QXS2\n",
+			wantUDP: true,
+		},
+		{
 			name:    "singbox trojan without udp",
 			input:   `{"outbounds":[{"type":"trojan","tag":"SB1","server":"1.2.3.4","server_port":443,"password":"pw"}]}`,
 			wantUDP: false,
