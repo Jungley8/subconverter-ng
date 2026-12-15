@@ -749,13 +749,14 @@ func TestGenerateSingbox_TFO_HTTP_AnyTLS(t *testing.T) {
 	}
 
 	tagsOn := decodeTags(t, true)
-	for _, tag := range []string{"HTTP1", "AT1"} {
-		if tagsOn[tag] == nil {
-			t.Fatalf("%s outbound missing when TFO=true", tag)
-		}
-		if tagsOn[tag]["tcp_fast_open"] != true {
-			t.Errorf("%s tcp_fast_open = %v, want true", tag, tagsOn[tag]["tcp_fast_open"])
-		}
+	if tagsOn["HTTP1"] == nil || tagsOn["HTTP1"]["tcp_fast_open"] != true {
+		t.Errorf("HTTP1 tcp_fast_open = %v, want true", tagsOn["HTTP1"])
+	}
+	if tagsOn["AT1"] == nil {
+		t.Fatal("AT1 outbound missing when TFO=true")
+	}
+	if _, ok := tagsOn["AT1"]["tcp_fast_open"]; ok {
+		t.Errorf("AT1 must omit tcp_fast_open (unsupported by sing-box anytls): %v", tagsOn["AT1"])
 	}
 
 	tagsOff := decodeTags(t, false)
