@@ -228,7 +228,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 	case "trojan":
 		p := proxy.New("trojan", tag, server, port)
 		p.Set("password", cs(ob, "password"))
-		p.SetRaw("udp", true)
+		if cb(ob, "udp") {
+			p.SetRaw("udp", true)
+		}
 		extractSingboxTLS(p, cmap(ob, "tls"))
 		extractSingboxTransport(p, cmap(ob, "transport"))
 		if cb(ob, "tcp_fast_open") {

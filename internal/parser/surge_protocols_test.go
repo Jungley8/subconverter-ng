@@ -133,7 +133,6 @@ peer = (public-key = pubkey, allowed-ips = "0.0.0.0/0, ::/0", endpoint = wg.exam
 		"dns":                  []string{"1.1.1.1"},
 		"persistent-keepalive": 30,
 		"allowed-ips":          []string{"0.0.0.0/0", "::/0"},
-		"udp":                  true,
 	})
 	checkClash(t, nodes[12], map[string]any{
 		"type":    "vless",
@@ -192,7 +191,6 @@ func TestParseSurge_WireGuardInline(t *testing.T) {
 		"ipv6":           "fd00::2",
 		"mtu":            1420,
 		"reserved":       []int{1},
-		"udp":            true,
 	})
 }
 

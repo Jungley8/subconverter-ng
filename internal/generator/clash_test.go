@@ -220,6 +220,25 @@ func TestApplyNodeOptions(t *testing.T) {
 	}
 }
 
+func TestApplyNodeOptions_PreservesNodeFlagsWhenUnchecked(t *testing.T) {
+	nodes := mkNodes()
+	nodes[0].SetRaw("udp", true)
+	nodes[0].SetRaw("skip-cert-verify", true)
+	nodes[0].SetRaw("tfo", true)
+
+	if err := applyNodeOptions(nodes, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if nodes[0].Clash["udp"] != true || nodes[0].Clash["skip-cert-verify"] != true || nodes[0].Clash["tfo"] != true {
+		t.Errorf("existing node flags should be preserved: %v", nodes[0].Clash)
+	}
+	for _, k := range []string{"udp", "skip-cert-verify", "tfo"} {
+		if _, ok := nodes[1].Clash[k]; ok {
+			t.Errorf("node without %q should not gain it when option is false: %v", k, nodes[1].Clash)
+		}
+	}
+}
+
 func TestExpandRemoteRuleset(t *testing.T) {
 	data := `# comment
 ; semicolon

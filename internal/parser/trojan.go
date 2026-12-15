@@ -26,7 +26,9 @@ func parseTrojan(uri string) (*proxy.Proxy, error) {
 
 	p := proxy.New("trojan", name, host, port)
 	p.Set("password", password)
-	p.SetRaw("udp", true)
+	if boolish(q.Get("udp")) {
+		p.SetRaw("udp", true)
+	}
 
 	sni := q.Get("sni")
 	if sni == "" {

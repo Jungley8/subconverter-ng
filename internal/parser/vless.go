@@ -28,7 +28,9 @@ func parseVLESS(uri string) (*proxy.Proxy, error) {
 
 	p := proxy.New("vless", name, host, port)
 	p.Set("uuid", uuid)
-	p.SetRaw("udp", true)
+	if boolish(q.Get("udp")) {
+		p.SetRaw("udp", true)
+	}
 	if flow := q.Get("flow"); flow != "" {
 		p.Set("flow", flow)
 	}

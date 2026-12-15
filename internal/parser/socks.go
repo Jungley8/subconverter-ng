@@ -65,6 +65,8 @@ func parseSOCKS(uri string) (*proxy.Proxy, error) {
 	p := proxy.New("socks5", name, host, port)
 	p.Set("username", username)
 	p.Set("password", password)
-	p.SetRaw("udp", true)
+	if boolish(u.Query().Get("udp")) {
+		p.SetRaw("udp", true)
+	}
 	return p, nil
 }

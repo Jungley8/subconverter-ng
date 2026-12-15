@@ -88,7 +88,9 @@ func parseWireGuard(uri string) (*proxy.Proxy, error) {
 		}
 	}
 
-	p.SetRaw("udp", true)
+	if boolish(firstQ(q, "udp", "udp-relay")) {
+		p.SetRaw("udp", true)
+	}
 
 	// AWG obfuscation parameters. Only keys present in the link are copied; the
 	// object is absent for a plain WireGuard node.
