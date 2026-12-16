@@ -7,7 +7,11 @@
 #   SUBNG_RATELIMIT_ENABLED, SUBNG_RATELIMIT_RPM, SUBNG_RATELIMIT_BURST,
 #   SUBNG_TRUSTED_PROXIES (comma-separated), SUBNG_INSERT_URLS (comma-separated),
 #   SUBNG_INSERT_PREPEND, SUBNG_INSERT_ENABLED, SUBNG_DEFAULT_CONFIG_URL,
-#   SUBNG_CONFIG_PRESETS (JSON array)
+#   SUBNG_CONFIG_PRESETS (JSON array), SUBNG_SHORTLINK_ENABLED,
+#   SUBNG_SHORTLINK_STORE_PATH, SUBNG_SHORTLINK_BASE_URL,
+#   SUBNG_SHORTLINK_PATH_PREFIX, SUBNG_SHORTLINK_ALLOW_CUSTOM_KEY,
+#   SUBNG_SHORTLINK_ALLOW_ANONYMOUS, SUBNG_SHORTLINK_MAX_ENTRIES,
+#   SUBNG_SHORTLINK_DEFAULT_TTL
 
 listen: ":25500"
 
@@ -112,3 +116,21 @@ insert:
   # Default for whether insertion happens. &insert=false disables it per request,
   # &insert=true forces it on.
   enabled: true
+
+# Built-in shortlink service (in-process direct serve + atomic JSON file store).
+# Disabled by default so the server stays stateless. When enabled=true:
+#   - store_path is required (e.g. /data/shortlinks.json in Docker).
+#   - api_access_token must be set, OR allow_anonymous must be explicitly true.
+#   - In anonymous mode, PUT/DELETE /short/{id} remain fail-closed (403).
+shortlink:
+  enabled: false
+  store_path: ""
+  # Optional public origin for returned short_url (e.g. https://s.example.com).
+  base_url: ""
+  # URL path prefix for resolving shortlinks. Default "/s/"; set to "/" when
+  # reverse-proxied behind a dedicated short domain (https://s.example.com/<id>).
+  path_prefix: "/s/"
+  allow_custom_key: true
+  allow_anonymous: false
+  max_entries: 1000
+  default_ttl: 0s

@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -64,12 +65,66 @@ type ConfigPreset struct {
 	URL  string `yaml:"url" json:"url"`
 }
 
+const (
+	MaxShortlinkEntries = 10000
+	MaxShortlinkTTL     = 36500 * 24 * time.Hour
+)
+
+type Shortlink struct {
+	Enabled        bool          `yaml:"enabled"`
+	StorePath      string        `yaml:"store_path"`
+	BaseURL        string        `yaml:"base_url"`
+	PathPrefix     string        `yaml:"path_prefix"`
+	AllowCustomKey bool          `yaml:"allow_custom_key"`
+	AllowAnonymous bool          `yaml:"allow_anonymous"`
+	MaxEntries     int           `yaml:"max_entries"`
+	DefaultTTL     time.Duration `yaml:"default_ttl"`
+}
+
+func ParseShortlinkTTL(raw string) (time.Duration, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" || s == "0" {
+		return 0, nil
+	}
+	if strings.HasSuffix(s, "d") || strings.HasSuffix(s, "D") {
+		days, err := strconv.Atoi(strings.TrimSpace(s[:len(s)-1]))
+		if err != nil || days < 0 || days > 36500 {
+			return 0, fmt.Errorf("invalid ttl %q", raw)
+		}
+		return time.Duration(days) * 24 * time.Hour, nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil || d < 0 || d > MaxShortlinkTTL {
+		return 0, fmt.Errorf("invalid ttl %q", raw)
+	}
+	return d, nil
+}
+
+func (s Shortlink) NormalizedPathPrefix() string {
+	return NormalizeShortlinkPathPrefix(s.PathPrefix)
+}
+
+func NormalizeShortlinkPathPrefix(raw string) string {
+	p := strings.TrimSpace(raw)
+	if p == "" {
+		return "/s/"
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	if !strings.HasSuffix(p, "/") {
+		p = p + "/"
+	}
+	return p
+}
+
 type Config struct {
 	Listen         string    `yaml:"listen"`
 	APIAccessToken string    `yaml:"api_access_token"` // optional token protecting /sub and /flushcache
 	Fetch          Fetch     `yaml:"fetch"`
 	RateLimit      RateLimit `yaml:"ratelimit"`
 	Insert         Insert    `yaml:"insert"`
+	Shortlink      Shortlink `yaml:"shortlink"`
 
 	// DefaultConfigURL is the remote external INI config (the &config=
 	// groups/rules source) used when a /sub request omits &config=. URL only.
@@ -94,6 +149,14 @@ func Default() *Config {
 		Insert: Insert{
 			Prepend: true,
 			Enabled: true,
+		},
+		Shortlink: Shortlink{
+			Enabled:        false,
+			PathPrefix:     "/s/",
+			AllowCustomKey: true,
+			AllowAnonymous: false,
+			MaxEntries:     1000,
+			DefaultTTL:     0,
 		},
 	}
 }
@@ -124,6 +187,14 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.RateLimit.Burst == 0 {
 		cfg.RateLimit.Burst = 10
+	}
+	if strings.TrimSpace(cfg.Shortlink.PathPrefix) == "" {
+		cfg.Shortlink.PathPrefix = "/s/"
+	} else {
+		cfg.Shortlink.PathPrefix = NormalizeShortlinkPathPrefix(cfg.Shortlink.PathPrefix)
+	}
+	if cfg.Shortlink.MaxEntries == 0 {
+		cfg.Shortlink.MaxEntries = 1000
 	}
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -247,6 +318,78 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("config: invalid insert.urls entry %q: missing host", raw)
 		}
 	}
+	if err := c.validateShortlink(); err != nil {
+		return err
+	}
+	return nil
+}
+
+var shortlinkPathPrefixRe = regexp.MustCompile(`^(/|/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*/)$`)
+
+var reservedShortlinkPrefixes = []string{
+	"/sub/",
+	"/short/",
+	"/short-config/",
+	"/flushcache/",
+	"/version/",
+	"/healthz/",
+	"/readyz/",
+	"/config-presets/",
+}
+
+func (c *Config) validateShortlink() error {
+	s := c.Shortlink
+	if s.MaxEntries < 0 {
+		return errors.New("config: shortlink.max_entries cannot be negative")
+	}
+	if s.MaxEntries > MaxShortlinkEntries {
+		return fmt.Errorf("config: shortlink.max_entries cannot exceed %d", MaxShortlinkEntries)
+	}
+	if s.DefaultTTL < 0 {
+		return errors.New("config: shortlink.default_ttl cannot be negative")
+	}
+	if s.DefaultTTL > MaxShortlinkTTL {
+		return fmt.Errorf("config: shortlink.default_ttl cannot exceed %d days", 36500)
+	}
+	if strings.TrimSpace(s.BaseURL) != "" {
+		u, err := url.Parse(strings.TrimSpace(s.BaseURL))
+		if err != nil {
+			return fmt.Errorf("config: invalid shortlink.base_url %q: %w", s.BaseURL, err)
+		}
+		if u.User != nil {
+			return fmt.Errorf("config: invalid shortlink.base_url %q: must not include userinfo", s.BaseURL)
+		}
+		scheme := strings.ToLower(u.Scheme)
+		if scheme != "http" && scheme != "https" {
+			return fmt.Errorf("config: invalid shortlink.base_url %q: must be http or https URL", s.BaseURL)
+		}
+		if u.Hostname() == "" {
+			return fmt.Errorf("config: invalid shortlink.base_url %q: missing host", s.BaseURL)
+		}
+		if u.RawQuery != "" || u.Fragment != "" {
+			return fmt.Errorf("config: invalid shortlink.base_url %q: must not include query or fragment", s.BaseURL)
+		}
+	}
+	if strings.TrimSpace(s.PathPrefix) != "" {
+		p := NormalizeShortlinkPathPrefix(s.PathPrefix)
+		if !shortlinkPathPrefixRe.MatchString(p) {
+			return fmt.Errorf("config: invalid shortlink.path_prefix %q: must be '/' or '/<segment>/' using [a-zA-Z0-9_-]", s.PathPrefix)
+		}
+		lower := strings.ToLower(p)
+		for _, reserved := range reservedShortlinkPrefixes {
+			if lower == reserved || strings.HasPrefix(lower, reserved) {
+				return fmt.Errorf("config: shortlink.path_prefix %q conflicts with reserved endpoint %s", s.PathPrefix, strings.TrimSuffix(reserved, "/"))
+			}
+		}
+	}
+	if s.Enabled {
+		if strings.TrimSpace(s.StorePath) == "" {
+			return errors.New("config: shortlink.store_path is required when shortlink.enabled is true")
+		}
+		if strings.TrimSpace(c.APIAccessToken) == "" && !s.AllowAnonymous {
+			return errors.New("config: shortlink requires api_access_token or explicit shortlink.allow_anonymous=true")
+		}
+	}
 	return nil
 }
 
@@ -340,6 +483,50 @@ func applyEnv(cfg *Config) error {
 			return errors.New("config: invalid SUBNG_CONFIG_PRESETS: must be a JSON array")
 		}
 		cfg.ConfigPresets = presets
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_ENABLED")); v != "" {
+		b, err := parseBool(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SUBNG_SHORTLINK_ENABLED %q: %w", v, err)
+		}
+		cfg.Shortlink.Enabled = b
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_STORE_PATH")); v != "" {
+		cfg.Shortlink.StorePath = v
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_BASE_URL")); v != "" {
+		cfg.Shortlink.BaseURL = v
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_PATH_PREFIX")); v != "" {
+		cfg.Shortlink.PathPrefix = v
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_ALLOW_CUSTOM_KEY")); v != "" {
+		b, err := parseBool(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SUBNG_SHORTLINK_ALLOW_CUSTOM_KEY %q: %w", v, err)
+		}
+		cfg.Shortlink.AllowCustomKey = b
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_ALLOW_ANONYMOUS")); v != "" {
+		b, err := parseBool(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SUBNG_SHORTLINK_ALLOW_ANONYMOUS %q: %w", v, err)
+		}
+		cfg.Shortlink.AllowAnonymous = b
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_MAX_ENTRIES")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SUBNG_SHORTLINK_MAX_ENTRIES %q: %w", v, err)
+		}
+		cfg.Shortlink.MaxEntries = n
+	}
+	if v := strings.TrimSpace(os.Getenv("SUBNG_SHORTLINK_DEFAULT_TTL")); v != "" {
+		d, err := ParseShortlinkTTL(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SUBNG_SHORTLINK_DEFAULT_TTL %q: %w", v, err)
+		}
+		cfg.Shortlink.DefaultTTL = d
 	}
 	return nil
 }

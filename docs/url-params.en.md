@@ -238,3 +238,14 @@ insert:
 - Encoded: `https%3A%2F%2Fgithub.com%2Fyou%2Fclash-rule%2Fraw%2Fmain%2Fconfig.init`
 
 Most clients handle this automatically; remember to encode when building the URL by hand.
+
+## Built-in shortlink endpoints (`shortlink.enabled: true`)
+
+When built-in shortlinks are enabled, the server exposes the following endpoints (all except `/short-config` return `404` when disabled):
+
+| Endpoint | Method | Auth & behavior |
+|---|---|---|
+| `/short-config` | `GET` / `HEAD` | Public read-only (`Cache-Control: no-store`), returns `enabled`, `allow_custom_key`, `auth_required`, `can_manage`, `base_url`, and `path_prefix` |
+| `/short` | `POST` | Requires `Content-Type: application/json` (`415` otherwise) and API token when configured. Accepts `{"url"\|"query", "key"?, "ttl"?}`; strips `token`/`flushcache`/`nocache`/`check` and validates params + SSRF before persisting. Returns `201` on create, `200` on idempotent dedup hit, `409` on custom alias conflict, `507` when full |
+| `/short/{id}` | `PUT` / `DELETE` | Available only when `api_access_token` is configured (returns `403` in anonymous mode). `PUT` updates the target query and optional TTL in place (`200`); `DELETE` removes the entry (`204`); missing/expired returns `404` |
+| `{path_prefix}{id}` | `GET` / `HEAD` | Default `/s/{id}` (configurable to `/`). No API token required (shortlink acts as capability token), rate-limited, pure in-memory O(1) lookup with in-process `/sub` rendering; sets `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. Only `?check=true` and `?nocache=1` are passed through; conversion params cannot be overridden |

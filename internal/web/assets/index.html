@@ -275,6 +275,63 @@
     color: var(--muted);
     line-height: 1.5;
   }
+  .qr-error {
+    font-size: .78rem;
+    color: var(--warn);
+    text-align: center;
+    width: 120px;
+    padding: 8px 4px;
+    line-height: 1.4;
+  }
+  .shortlink-panel {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--card-subtle);
+    border: 1px solid var(--border);
+  }
+  .shortlink-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .shortlink-row input[type=text],
+  .shortlink-row input[type=password] {
+    flex: 1 1 160px;
+    min-width: 130px;
+    padding: 8px 10px;
+    font-size: .86rem;
+  }
+  .shortlink-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .shortlink-actions button {
+    flex: 1 1 140px;
+    justify-content: center;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .shortlink-status {
+    margin-top: 8px;
+    font-size: .82rem;
+    min-height: 1.2em;
+  }
+  .shortlink-note {
+    margin-top: 8px;
+    font-size: .78rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .shortlink-status.ok { color: var(--ok); }
+  .shortlink-status.err { color: var(--danger); }
 
   /* --- Pane: My Subscriptions Management --- */
   .sub-top-bar {
@@ -838,13 +895,27 @@
 
       <div class="result" id="result">
         <div class="field" style="margin:0">
-          <label>生成的订阅链接</label>
+          <label id="outputLabel">生成的订阅链接</label>
           <div class="out-wrap">
             <textarea id="output" readonly></textarea>
           </div>
           <div class="actions">
             <button type="button" id="copyBtn">复制</button>
             <a id="openLink" href="#" target="_blank" rel="noopener">打开 / 预览</a>
+            <button type="button" id="shortToggleBtn" hidden>查看原长链</button>
+          </div>
+
+          <div class="shortlink-panel" id="shortlinkBox" hidden>
+            <div class="shortlink-row">
+              <input type="text" id="shortKey" placeholder="自定义别名（可选，如 home-clash）" autocomplete="off" hidden>
+              <input type="password" id="shortToken" placeholder="API Token（仅存当前会话）" autocomplete="off" hidden>
+            </div>
+            <div class="shortlink-actions">
+              <button type="button" class="btn-sub-primary" id="shortCreateBtn">生成短链接</button>
+              <button type="button" class="btn-sub-secondary" id="shortUpdateBtn" hidden>覆盖更新已有别名</button>
+            </div>
+            <div class="shortlink-status" id="shortStatus"></div>
+            <div class="shortlink-note">生成短链接会将当前转换参数保存在服务端；不使用短链接时数据仅留在浏览器本地。</div>
           </div>
 
           <div class="qr-section">
@@ -852,7 +923,7 @@
               <div class="qr-code-wrapper" id="qrBox" title="手机扫码导入"></div>
               <div class="qr-meta">
                 <div class="qr-title">📱 手机客户端扫码导入</div>
-                <div class="qr-desc">支持 Shadowrocket、Clash、Sing-box、Loon、Quantumult X 等直接扫码识别订阅链接</div>
+                <div class="qr-desc" id="qrDesc">支持 Shadowrocket、Clash、Sing-box、Loon、Quantumult X 等直接扫码识别订阅链接</div>
               </div>
             </div>
           </div>
@@ -1242,9 +1313,20 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     return window.location.origin + '/sub?' + params.join('&');
   }
 
-    function renderQRCode(url) {
+  var DEFAULT_QR_DESC = '支持 Shadowrocket、Clash、Sing-box、Loon、Quantumult X 等直接扫码识别订阅链接';
+
+  function renderQRCode(url) {
     var box = $('qrBox');
+    var desc = $('qrDesc');
     if (!box || typeof QRCode === 'undefined') return;
+    var showOverflow = function () {
+      box.innerHTML = '<div class="qr-error">链接过长<br>无法生成二维码</div>';
+      if (desc) {
+        desc.textContent = shortConfig.enabled
+          ? '当前订阅链接超出二维码容量上限（约 2331 字节），请点击上方「生成短链接」后再扫码导入。'
+          : '当前订阅链接超出二维码容量上限（约 2331 字节），请直接复制链接或开启服务端短链功能。';
+      }
+    };
     try {
       QRCode.toString(url, {
         type: 'svg',
@@ -1254,12 +1336,159 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       }, function (err, svg) {
         if (!err && svg) {
           box.innerHTML = svg;
+          if (desc) { desc.textContent = DEFAULT_QR_DESC; }
+        } else {
+          showOverflow();
         }
       });
     } catch (e) {
-      console.error('Failed to render QR code:', e);
+      showOverflow();
     }
   }
+
+  var STORE_KEY_SHORT_TOKEN = 'subng.short.token';
+  var shortConfig = {
+    enabled: false,
+    allow_custom_key: false,
+    auth_required: false,
+    can_manage: false,
+    base_url: '',
+    path_prefix: '/s/'
+  };
+  var lastLongUrl = '';
+  var lastShortUrl = '';
+  var showingShort = false;
+
+  function setShortStatus(msg, kind) {
+    var el = $('shortStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'shortlink-status' + (kind ? ' ' + kind : '');
+  }
+
+  function resetShortlinkState() {
+    lastShortUrl = '';
+    showingShort = false;
+    if ($('outputLabel')) { $('outputLabel').textContent = '生成的订阅链接'; }
+    if ($('shortToggleBtn')) { $('shortToggleBtn').hidden = true; }
+    if ($('shortUpdateBtn')) { $('shortUpdateBtn').hidden = true; }
+    setShortStatus('', '');
+  }
+
+  function applyDisplayedURL(url, isShort) {
+    showingShort = isShort;
+    $('output').value = url;
+    $('openLink').href = url;
+    renderQRCode(url);
+    if ($('outputLabel')) {
+      $('outputLabel').textContent = isShort ? '生成的短链接' : '生成的订阅链接';
+    }
+    if ($('shortToggleBtn') && lastShortUrl) {
+      $('shortToggleBtn').hidden = false;
+      $('shortToggleBtn').textContent = isShort ? '查看原长链' : '切回短链接';
+    }
+  }
+
+  try {
+    var savedToken = sessionStorage.getItem(STORE_KEY_SHORT_TOKEN);
+    if (savedToken && $('shortToken')) { $('shortToken').value = savedToken; }
+  } catch (e) {}
+
+  if ($('shortToken')) {
+    $('shortToken').addEventListener('input', function () {
+      try { sessionStorage.setItem(STORE_KEY_SHORT_TOKEN, this.value); } catch (e) {}
+    });
+  }
+
+  fetch('/short-config')
+    .then(function (resp) { return resp.ok ? resp.json() : null; })
+    .then(function (data) {
+      if (!data || !data.enabled) {
+        $('shortlinkBox').hidden = true;
+        return;
+      }
+      shortConfig = data;
+      $('shortlinkBox').hidden = false;
+      $('shortKey').hidden = !data.allow_custom_key;
+      $('shortToken').hidden = !data.auth_required;
+    })
+    .catch(function () {
+      $('shortlinkBox').hidden = true;
+    });
+
+  function shortlinkHeaders() {
+    var headers = { 'Content-Type': 'application/json' };
+    if (shortConfig.auth_required) {
+      var tok = $('shortToken').value.trim();
+      if (tok) { headers['Authorization'] = 'Bearer ' + tok; }
+    }
+    return headers;
+  }
+
+  function submitShortlink(method) {
+    if (!lastLongUrl) return;
+    var key = shortConfig.allow_custom_key ? $('shortKey').value.trim() : '';
+    if (shortConfig.auth_required && !$('shortToken').value.trim()) {
+      setShortStatus('请先填写 API Token', 'err');
+      $('shortToken').focus();
+      return;
+    }
+    if (method === 'PUT' && !key) {
+      setShortStatus('覆盖更新需要指定自定义别名', 'err');
+      $('shortKey').focus();
+      return;
+    }
+    var endpoint = method === 'PUT' ? '/short/' + encodeURIComponent(key) : '/short';
+    var payload = { url: lastLongUrl };
+    if (method === 'POST' && key) { payload.key = key; }
+
+    $('shortCreateBtn').disabled = true;
+    $('shortUpdateBtn').disabled = true;
+    setShortStatus(method === 'PUT' ? '正在覆盖更新别名…' : '正在生成短链接…', '');
+
+    fetch(endpoint, {
+      method: method,
+      headers: shortlinkHeaders(),
+      body: JSON.stringify(payload)
+    })
+      .then(function (resp) {
+        return resp.text().then(function (text) {
+          return { ok: resp.ok, status: resp.status, text: text };
+        });
+      })
+      .then(function (res) {
+        if (!res.ok) {
+          if (res.status === 409 && method === 'POST' && shortConfig.can_manage && key) {
+            $('shortUpdateBtn').hidden = false;
+            setShortStatus('别名「' + key + '」已存在，可点击「覆盖更新已有别名」原地替换指向。', 'err');
+            return;
+          }
+          setShortStatus('操作失败 (' + res.status + ')：' + (res.text || '').trim(), 'err');
+          return;
+        }
+        var data = JSON.parse(res.text);
+        var shortUrl = data.short_url || (window.location.origin + data.path);
+        lastShortUrl = shortUrl;
+        $('shortUpdateBtn').hidden = true;
+        applyDisplayedURL(shortUrl, true);
+        setShortStatus(method === 'PUT' ? '已原地更新别名指向 ✓' : (res.status === 200 ? '已复用已有短链接 ✓' : '短链接已生成 ✓'), 'ok');
+        showToast(method === 'PUT' ? '短链接已更新' : '短链接已生成');
+      })
+      .catch(function (err) {
+        setShortStatus('请求失败：' + err.message, 'err');
+      })
+      .finally(function () {
+        $('shortCreateBtn').disabled = false;
+        $('shortUpdateBtn').disabled = false;
+      });
+  }
+
+  $('shortCreateBtn').addEventListener('click', function () { submitShortlink('POST'); });
+  $('shortUpdateBtn').addEventListener('click', function () { submitShortlink('PUT'); });
+  $('shortToggleBtn').addEventListener('click', function () {
+    if (!lastShortUrl) return;
+    applyDisplayedURL(showingShort ? lastLongUrl : lastShortUrl, !showingShort);
+  });
 
   $('form').addEventListener('submit', function () {
     var subs = $('urls').value.split('\n')
@@ -1270,9 +1499,9 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       return false;
     }
     var url = buildURL();
-    $('output').value = url;
-    $('openLink').href = url;
-    renderQRCode(url);
+    lastLongUrl = url;
+    resetShortlinkState();
+    applyDisplayedURL(url, false);
     $('result').classList.add('show');
     $('output').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return false;

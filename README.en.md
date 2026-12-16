@@ -130,7 +130,8 @@ See [`config.example.yaml`](config.example.yaml) or configure via environment va
 - `SUBNG_PROXY`: Global upstream proxy URL
 - `SUBNG_FLARESOLVERR_URL`: FlareSolverr instance URL
 - `SUBNG_USER_AGENT`: Custom request User-Agent
-- `SUBNG_API_TOKEN`: API token authentication (`api_access_token`)
+- `SUBNG_API_ACCESS_TOKEN`: API token authentication (`api_access_token`)
+- `SUBNG_SHORTLINK_ENABLED` / `SUBNG_SHORTLINK_STORE_PATH` / `SUBNG_SHORTLINK_PATH_PREFIX` / `SUBNG_SHORTLINK_BASE_URL`: Built-in self-hosted shortlink service (with custom path prefix and in-place `PUT /short/{id}` updates)
 
 ## Development
 

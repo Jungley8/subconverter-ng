@@ -26,6 +26,7 @@ The web interface offers dual modes: **Subscription Converter** and **My Subscri
 5. **Upstream proxy (optional)**: applied to this request only, overriding global config. The proxy is used by the server process to fetch subscriptions; if subconverter-ng is deployed on a remote server or in Docker, the proxy address must be publicly accessible from the server (do not use client-side `127.0.0.1`).
 6. Click **Generate subscription link** and the full `/sub?...` link appears below.
 7. Click **Copy** and paste the link into your Clash / mihomo client's "Config URL"; or click **Open / Preview** to view the converted result directly in a new tab.
+8. **Built-in Shortlink (optional)**: when `shortlink.enabled: true` is configured on the server, a shortlink panel appears in the result area. You can optionally enter a custom alias (when `allow_custom_key` is enabled) and an API Token (stored in `sessionStorage` only and sent via `Authorization: Bearer`, never in the URL). Once generated, the displayed URL, Preview link, and QR code automatically switch to the shortlink; if a custom alias already exists and `api_access_token` is configured, you can update its target in place (`PUT /short/{id}`) without re-scanning QR codes. If a long URL exceeds QR capacity, the stale QR code is cleared and the UI prompts you to use a shortlink.
 
 ### 2. My Subscriptions (📋 Centralized Management)
 

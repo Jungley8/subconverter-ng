@@ -87,3 +87,19 @@ func TestVersionAtLeast(t *testing.T) {
 		}
 	}
 }
+
+func TestIsSupportedTarget(t *testing.T) {
+	for _, valid := range []string{"clash", "clash.meta", "mihomo", "singbox", "Sing-Box", "surge", "surge5", "shadowrocket", "quanx", "loon", "v2ray", "ssd"} {
+		if !IsSupportedTarget(valid) {
+			t.Errorf("IsSupportedTarget(%q) = false, want true", valid)
+		}
+	}
+	for _, invalid := range []string{"", "unknown", "foo", "1", "clash/1.0"} {
+		if IsSupportedTarget(invalid) {
+			t.Errorf("IsSupportedTarget(%q) = true, want false", invalid)
+		}
+	}
+	if list := SupportedTargetsList(); list == "" {
+		t.Error("SupportedTargetsList() returned empty string")
+	}
+}

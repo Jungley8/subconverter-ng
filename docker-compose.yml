@@ -25,6 +25,14 @@ services:
       # Named external config presets shown in the web UI (JSON array).
       # Preset URLs are public; do not put private tokens in them. Example:
       # - SUBNG_CONFIG_PRESETS=[{"name":"ACL4SSR","url":"https://example.com/acl4ssr.ini"}]
+      # Built-in shortlink service (disabled by default; mount /data to persist).
+      # - SUBNG_API_ACCESS_TOKEN=change-me
+      # - SUBNG_SHORTLINK_ENABLED=true
+      # - SUBNG_SHORTLINK_STORE_PATH=/data/shortlinks.json
+      # - SUBNG_SHORTLINK_PATH_PREFIX=/s/
+      # - SUBNG_SHORTLINK_BASE_URL=https://s.example.com
+    # volumes:
+    #   - subng_data:/data
     depends_on:
       - flaresolverr
 

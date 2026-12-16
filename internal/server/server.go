@@ -22,6 +22,7 @@ import (
 	"github.com/Jungley8/subconverter-ng/internal/fetch"
 	"github.com/Jungley8/subconverter-ng/internal/generator"
 	"github.com/Jungley8/subconverter-ng/internal/ratelimit"
+	"github.com/Jungley8/subconverter-ng/internal/shortlink"
 	"github.com/Jungley8/subconverter-ng/internal/web"
 	"golang.org/x/sync/singleflight"
 )
@@ -33,6 +34,7 @@ type Server struct {
 	cache        *fetch.Cache        // shared across requests so the TTL cache survives; nil when caching disabled
 	group        *singleflight.Group // shared singleflight request deduplicator across requests
 	limiter      *ratelimit.Limiter  // shared per-IP rate limiter across endpoints; nil when disabled
+	shortlinks   shortlink.Store
 	trustedCIDRs []netip.Prefix
 	trustedIPs   []netip.Addr
 }
@@ -87,16 +89,31 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/config-presets", s.handleConfigPresets)
-	mux.Handle("/", web.Handler())
+	mux.HandleFunc("/short-config", s.handleShortConfig)
+	mux.Handle("/short", s.handleShortCreateRoute())
+	mux.Handle("/short/", s.handleShortItemRoute())
+
+	if s.shortlinkEnabled() {
+		prefix := s.shortlinkPrefix()
+		if prefix == "/" {
+			mux.Handle("/", s.rootOrShortResolveHandler(web.Handler()))
+		} else {
+			mux.Handle(prefix, s.rateLimit(http.HandlerFunc(s.handleShortResolve)))
+			mux.Handle("/", web.Handler())
+		}
+	} else {
+		mux.Handle("/", web.Handler())
+	}
 	return s.logging(mux)
 }
 
 // authenticate checks optional API token authorization.
 func (s *Server) authenticate(next http.Handler) http.Handler {
-	if s.cfg.APIAccessToken == "" {
+	tokenExpected := strings.TrimSpace(s.cfg.APIAccessToken)
+	if tokenExpected == "" {
 		return next
 	}
-	expected := []byte(s.cfg.APIAccessToken)
+	expected := []byte(tokenExpected)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.URL.Query().Get("token")
 		if token == "" {
@@ -239,38 +256,20 @@ func (s *Server) handleConfigPresets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
+	s.serveSub(w, r, r.URL.Query())
+}
 
-	target := q.Get("target")
-	if target == "" {
-		target = "clash"
-	}
-	// Early target validation: reject unknown names and malformed versions
-	// (e.g. "singbox/abc") before any fetch work happens. Parsing also makes the
-	// conflict checks below case-insensitive, as target names are everywhere
-	// else (NormalizeTarget).
-	name, ver, err := convert.ParseTarget(target)
+func (s *Server) serveSub(w http.ResponseWriter, r *http.Request, q url.Values) {
+	p, err := s.validateSubParams(q, false)
 	if err != nil {
-		http.Error(w, "invalid target: "+err.Error(), http.StatusBadRequest)
-		return
-	}
-	// &template= renders a full sing-box config, so it pins the target. An
-	// explicitly conflicting target= is a user error — fail closed with a 400
-	// instead of silently overriding (CLI behaves the same way).
-	template := strings.TrimSpace(q.Get("template"))
-	if template != "" {
-		if explicit := q.Get("target"); explicit != "" && name != convert.TargetSingbox {
-			http.Error(w, fmt.Sprintf("target=%s conflicts with template= (template output is always sing-box); drop the target param or use singbox", explicit), http.StatusBadRequest)
+		if errors.Is(err, convert.ErrBadRequest) {
+			writeUserError(w, err)
 			return
 		}
-		target, name, ver = convert.TargetSingbox, convert.TargetSingbox, nil
-	}
-
-	rawURL := q.Get("url")
-	if rawURL == "" {
-		http.Error(w, "missing required parameter: url", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	name, ver, provider := p.name, p.ver, p.provider
 
 	// &flushcache=1 clears the whole shared cache before serving this request.
 	if boolParam(q.Get("flushcache"), false) && s.cache != nil {
@@ -282,26 +281,9 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 	// shared one.
 	noCache := boolParam(q.Get("nocache"), false)
 
-	// Build a fetch client, allowing a per-request &proxy= override of the
-	// configured upstream proxy. The shared cache is injected so cached
-	// ruleset/subscription fetches persist across requests; its key covers the
-	// UA and the proxy as well as the URL, so one caller's egress can never
-	// answer another caller's request (see fetch.Client.cacheKey).
-	// UA precedence: explicit &ua= > configured user_agent. An empty result
-	// keeps current behaviour: fetch.New fills in its default.
-	uaOverride := strings.TrimSpace(q.Get("ua")) != ""
-	resolvedUA := firstNonEmpty(strings.TrimSpace(q.Get("ua")), s.cfg.Fetch.UserAgent)
-	userProxy := q.Get("proxy")
-	if userProxy != "" && !s.cfg.Fetch.AllowPrivateIPs {
-		if err := fetch.ValidateProxyURL(userProxy, false, s.cfg.Fetch.PrivateCIDRs()); err != nil {
-			http.Error(w, "invalid proxy parameter: "+config.RedactString(err.Error()), http.StatusBadRequest)
-			return
-		}
-	}
-
 	opts := fetch.Options{
-		UserAgent:         resolvedUA,
-		Proxy:             firstNonEmpty(userProxy, s.cfg.Fetch.Proxy),
+		UserAgent:         p.resolvedUA,
+		Proxy:             firstNonEmpty(p.userProxy, s.cfg.Fetch.Proxy),
 		TrustedProxy:      s.cfg.Fetch.Proxy,
 		FlareSolverrURL:   s.cfg.Fetch.FlareSolverrURL,
 		Timeout:           s.cfg.Fetch.Timeout,
@@ -313,7 +295,7 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 	// unbounded key space: caching it lets anyone mint cache entries until every
 	// real one is evicted, so those requests skip the shared cache entirely.
 	// Clients that want caching set user_agent in the server config instead.
-	if noCache || uaOverride || s.cache == nil {
+	if noCache || p.uaOverride || s.cache == nil {
 		opts.CacheTTL = -1 // disable caching for this request
 	} else {
 		opts.Cache = s.cache
@@ -333,58 +315,11 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 		insertURLs = s.cfg.Insert.URLs
 	}
 
-	// &include= / &exclude= (aliases include_remarks / exclude_remarks):
-	// per-request node-name regex filters. When present they override the
-	// external config's include_remarks / exclude_remarks. The spec is ONE
-	// regex — alternation stays inside it, e.g. (?i)(弃用)|(到期)|(官网).
-	includeRe, err := convert.CompileRemarks(firstNonEmpty(q.Get("include"), q.Get("include_remarks")))
-	if err != nil {
-		writeUserError(w, err)
-		return
-	}
-	excludeRe, err := convert.CompileRemarks(firstNonEmpty(q.Get("exclude"), q.Get("exclude_remarks")))
-	if err != nil {
-		writeUserError(w, err)
-		return
-	}
-
-	// &provider=true (target=clash only): emit proxy-providers instead of
-	// inlined proxies. Fail closed on conflicting params instead of silently
-	// overriding: template= renders sing-box JSON, and an explicitly non-clash
-	// target= cannot carry providers.
-	provider := boolParam(q.Get("provider"), false)
-	if provider {
-		if template != "" {
-			http.Error(w, "provider=true conflicts with template= (template output is always sing-box)", http.StatusBadRequest)
-			return
-		}
-		if explicit := q.Get("target"); explicit != "" && name != convert.TargetClash {
-			http.Error(w, fmt.Sprintf("provider=true is only available with target=clash (got target=%s)", explicit), http.StatusBadRequest)
-			return
-		}
-		target, name, ver = convert.TargetClash, convert.TargetClash, nil
-	}
-	// &provider_interval=: proxy-provider update interval in seconds (provider
-	// mode only). Deliberately not &interval=: that one already means the
-	// client subscription interval in hours (Profile-Update-Interval), and
-	// reusing it here would silently refresh providers every few seconds.
-	providerInterval := 0
-	if provider {
-		if v := q.Get("provider_interval"); v != "" {
-			n, err := strconv.Atoi(v)
-			if err != nil || n <= 0 {
-				http.Error(w, fmt.Sprintf("invalid provider_interval %q: want a positive integer of seconds", v), http.StatusBadRequest)
-				return
-			}
-			providerInterval = n
-		}
-	}
-
 	req := convert.Request{
-		Target:        target,
-		SubURLs:       splitURLs(rawURL),
-		ConfigURL:     firstNonEmpty(q.Get("config"), s.cfg.DefaultConfigURL),
-		Template:      template,
+		Target:        p.target,
+		SubURLs:       p.subURLs,
+		ConfigURL:     p.configURL,
+		Template:      p.template,
 		InsertURLs:    insertURLs,
 		InsertPrepend: s.cfg.Insert.Prepend,
 		Gen: generator.Options{
@@ -409,13 +344,13 @@ func (s *Server) handleSub(w http.ResponseWriter, r *http.Request) {
 		NoCache:     noCache,
 
 		// Per-request remarks filters (&include= / &exclude=).
-		IncludeRemarks: includeRe,
-		ExcludeRemarks: excludeRe,
+		IncludeRemarks: p.includeRe,
+		ExcludeRemarks: p.excludeRe,
 
 		// Provider mode (&provider=true) + provider fetch params.
 		Provider:         provider,
-		ProviderInterval: providerInterval,
-		UserAgent:        resolvedUA,
+		ProviderInterval: p.providerInterval,
+		UserAgent:        p.resolvedUA,
 	}
 
 	out, diag, err := convert.Run(r.Context(), client, req)
@@ -670,7 +605,7 @@ func (s *Server) logging(next http.Handler) http.Handler {
 		next.ServeHTTP(rec, r)
 		slog.Info("http request",
 			"method", r.Method,
-			"path", r.URL.Path,
+			"path", s.redactLogPath(r.URL.Path),
 			"status", rec.status,
 			"duration_ms", time.Since(start).Milliseconds(),
 			"client_ip", s.clientIP(r),
