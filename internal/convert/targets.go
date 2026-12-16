@@ -126,6 +126,14 @@ var supportedTargets = map[string]bool{
 	TargetSSD:          true,
 }
 
+func IsSupportedTarget(name string) bool {
+	return supportedTargets[NormalizeTarget(name)]
+}
+
+func SupportedTargetsList() string {
+	return supportedList()
+}
+
 func supportedList() string {
 	var out []string
 	for _, t := range targetOrder {

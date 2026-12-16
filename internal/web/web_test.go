@@ -57,6 +57,18 @@ func TestHandler_ServesIndex(t *testing.T) {
 		"/config-presets",
 		"规则预设…",
 		"params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'))",
+		"/short-config",
+		"id=\"shortlinkBox\"",
+		"id=\"shortKey\"",
+		"id=\"shortToken\"",
+		"id=\"shortCreateBtn\"",
+		"id=\"shortUpdateBtn\"",
+		"id=\"shortToggleBtn\"",
+		"sessionStorage",
+		"Authorization",
+		"resetShortlinkState",
+		"qr-error",
+		"生成短链接会将当前转换参数保存在服务端",
 	} {
 		if !strings.Contains(body, expected) {
 			t.Errorf("expected body to contain %q", expected)

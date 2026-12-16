@@ -81,6 +81,33 @@ docker compose up -d
 | `SUBNG_USER_AGENT` | 抓订阅的 UA | `clash-verge/v1.6.0` |
 | `SUBNG_DEFAULT_CONFIG_URL` | 默认外部 INI 规则配置（远端 URL） | `https://raw.githubusercontent.com/.../config.ini` |
 | `SUBNG_CONFIG_PRESETS` | Web UI 外部配置预设列表（JSON 数组） | `[{"name":"...","url":"..."}]` |
+| `SUBNG_API_ACCESS_TOKEN` | 管理与接口鉴权 Token（启用短链时推荐设置） | `your-secret-token` |
+| `SUBNG_SHORTLINK_ENABLED` | 启用内置短链服务（默认 `false`） | `true` |
+| `SUBNG_SHORTLINK_STORE_PATH` | 短链 JSON 持久化文件路径（启用时必填） | `/data/shortlinks.json` |
+| `SUBNG_SHORTLINK_BASE_URL` | 生成短链的对外基础地址（可选） | `https://<your-domain>` |
+| `SUBNG_SHORTLINK_PATH_PREFIX` | 短链访问路径前缀（默认 `/s/`，支持 `/`） | `/s/` 或 `/` |
+| `SUBNG_SHORTLINK_ALLOW_CUSTOM_KEY` | 是否允许自定义短链别名（默认 `true`） | `true` |
+| `SUBNG_SHORTLINK_ALLOW_ANONYMOUS` | 未设 API Token 时是否允许匿名创建短链（默认 `false`） | `false` |
+| `SUBNG_SHORTLINK_MAX_ENTRIES` | 最大短链数量上限（默认 `1000`，上限 `10000`） | `1000` |
+| `SUBNG_SHORTLINK_DEFAULT_TTL` | 默认过期时间（`0s` 表示永不过期，支持 `24h` / `7d`） | `720h` |
+
+## 启用内置短链与数据持久化
+
+容器镜像已预先创建 `/data` 目录并归属非 root 运行用户（`uid 10001`），可直接挂载命名卷持久化短链数据：
+
+```bash
+docker run -d --name subconverter-ng \
+  -p 25500:25500 \
+  -v subng_data:/data \
+  -e SUBNG_API_ACCESS_TOKEN=replace-with-strong-token \
+  -e SUBNG_SHORTLINK_ENABLED=true \
+  -e SUBNG_SHORTLINK_STORE_PATH=/data/shortlinks.json \
+  --restart unless-stopped \
+  ghcr.io/jungley8/subconverter-ng:latest
+```
+
+- 未设置 `SUBNG_API_ACCESS_TOKEN` 时，必须显式开启 `SUBNG_SHORTLINK_ALLOW_ANONYMOUS=true` 才能启动短链服务，且 `PUT /short/{id}` 与 `DELETE /short/{id}` 会强制返回 `403`（Fail-Closed）。
+- 若使用独立短链域名，可将 `SUBNG_SHORTLINK_BASE_URL` 设为该域名并将 `SUBNG_SHORTLINK_PATH_PREFIX` 设为 `/`。
 
 ## 私有镜像拉取
 

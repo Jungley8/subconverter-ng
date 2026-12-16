@@ -41,7 +41,7 @@ func TestTriFromString(t *testing.T) {
 func TestNewHTTPServer(t *testing.T) {
 	cfg := config.Default()
 	cfg.Listen = ":12345"
-	srv := newHTTPServer(cfg)
+	srv := newHTTPServer(cfg, nil)
 	if srv.Addr != ":12345" || srv.Handler == nil {
 		t.Errorf("server misconfigured: addr=%q handler=%v", srv.Addr, srv.Handler)
 	}

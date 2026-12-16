@@ -27,13 +27,18 @@ import (
 	"github.com/Jungley8/subconverter-ng/internal/fetch"
 	"github.com/Jungley8/subconverter-ng/internal/generator"
 	"github.com/Jungley8/subconverter-ng/internal/server"
+	"github.com/Jungley8/subconverter-ng/internal/shortlink"
 )
 
 // newHTTPServer constructs the HTTP server with conservative timeouts.
-func newHTTPServer(cfg *config.Config) *http.Server {
+func newHTTPServer(cfg *config.Config, store shortlink.Store) *http.Server {
+	srv := server.New(cfg).WithVersion(version)
+	if store != nil {
+		srv = srv.WithShortlink(store)
+	}
 	return &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           server.New(cfg).WithVersion(version).Handler(),
+		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Conversions fan out to remote fetches (subscription + rulesets), so
 		// the write timeout is generous.
@@ -93,7 +98,20 @@ func cmdServe(args []string) {
 		fatal("invalid config: %v", err)
 	}
 
-	srv := newHTTPServer(cfg)
+	var store shortlink.Store
+	if cfg.Shortlink.Enabled {
+		fs, err := shortlink.OpenFileStore(cfg.Shortlink.StorePath, shortlink.FileStoreOptions{
+			MaxEntries:     cfg.Shortlink.MaxEntries,
+			DefaultTTL:     cfg.Shortlink.DefaultTTL,
+			AllowCustomKey: cfg.Shortlink.AllowCustomKey,
+		})
+		if err != nil {
+			fatal("open shortlink store: %v", err)
+		}
+		store = fs
+	}
+
+	srv := newHTTPServer(cfg, store)
 	fmt.Printf("subconverter-ng %s\n", version)
 	fmt.Print(cfg.Summary()) // effective config, secrets redacted
 	slog.Info("starting server", "addr", cfg.Listen, "version", version)

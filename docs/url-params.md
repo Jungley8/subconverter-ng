@@ -234,3 +234,14 @@ insert:
 - 编码后：`https%3A%2F%2Fgithub.com%2Fyou%2Fclash-rule%2Fraw%2Fmain%2Fconfig.init`
 
 大多数客户端会自动处理；手动拼接时记得编码。
+
+## 内置短链接端点（`shortlink.enabled: true`）
+
+启用内置短链后，服务端开放以下端点（未启用时除 `/short-config` 外均返回 `404`）：
+
+| 端点 | 方法 | 鉴权与说明 |
+|---|---|---|
+| `/short-config` | `GET` / `HEAD` | 公开只读（`Cache-Control: no-store`），返回短链开关、自定义别名、鉴权状态、`can_manage`、`base_url` 与 `path_prefix` |
+| `/short` | `POST` | 需 `Content-Type: application/json`（否则 `415`），启用 `api_access_token` 时需鉴权。接收 `{"url"\|"query", "key"?, "ttl"?}`，入库前自动剥离 `token`/`flushcache`/`nocache`/`check` 并执行与 `/sub` 一致的参数与 SSRF 校验。新建返回 `201`，幂等去重命中返回 `200`，自定义别名冲突返回 `409`，达容量上限返回 `507` |
+| `/short/{id}` | `PUT` / `DELETE` | 仅配置了 `api_access_token` 时可用（匿名模式强制返回 `403`）。`PUT` 原地更新目标参数与可选 TTL（`200`），`DELETE` 删除短链（`204`），不存在或已过期返回 `404` |
+| `{path_prefix}{id}` | `GET` / `HEAD` | 默认 `/s/{id}`（可配置为 `/`），免 API Token（短链即访问凭证），受限流保护，纯内存 O(1) 解析并进程内直出订阅配置；响应附 `Cache-Control: private, no-store` 与 `Referrer-Policy: no-referrer`。查询参数仅透传 `?check=true` 与 `?nocache=1`，禁止覆写 `url`/`config`/`target` 等转换参数 |

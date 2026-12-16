@@ -85,6 +85,33 @@ silently falling back to a rules-less output — keep that URL reachable (check 
 | `SUBNG_USER_AGENT` | UA used when fetching subscriptions | `clash-verge/v1.6.0` |
 | `SUBNG_DEFAULT_CONFIG_URL` | Default external INI rules config (remote URL) | `https://raw.githubusercontent.com/.../config.ini` |
 | `SUBNG_CONFIG_PRESETS` | Web UI external config presets (JSON array) | `[{"name":"...","url":"..."}]` |
+| `SUBNG_API_ACCESS_TOKEN` | API authentication token (recommended when shortlinks are enabled) | `your-secret-token` |
+| `SUBNG_SHORTLINK_ENABLED` | Enable built-in shortlink service (default `false`) | `true` |
+| `SUBNG_SHORTLINK_STORE_PATH` | Shortlink JSON persistence file path (required when enabled) | `/data/shortlinks.json` |
+| `SUBNG_SHORTLINK_BASE_URL` | Public base URL for generated shortlinks (optional) | `https://<your-domain>` |
+| `SUBNG_SHORTLINK_PATH_PREFIX` | Shortlink resolution path prefix (default `/s/`, supports `/`) | `/s/` or `/` |
+| `SUBNG_SHORTLINK_ALLOW_CUSTOM_KEY` | Allow custom shortlink aliases (default `true`) | `true` |
+| `SUBNG_SHORTLINK_ALLOW_ANONYMOUS` | Allow anonymous creation when no API token is set (default `false`) | `false` |
+| `SUBNG_SHORTLINK_MAX_ENTRIES` | Maximum stored shortlinks (default `1000`, max `10000`) | `1000` |
+| `SUBNG_SHORTLINK_DEFAULT_TTL` | Default expiration TTL (`0s` means never expire; supports `24h` / `7d`) | `720h` |
+
+## Built-in shortlinks and persistent volume
+
+The container image pre-creates `/data` owned by the non-root runtime user (`uid 10001`), so a named volume can be mounted directly:
+
+```bash
+docker run -d --name subconverter-ng \
+  -p 25500:25500 \
+  -v subng_data:/data \
+  -e SUBNG_API_ACCESS_TOKEN=replace-with-strong-token \
+  -e SUBNG_SHORTLINK_ENABLED=true \
+  -e SUBNG_SHORTLINK_STORE_PATH=/data/shortlinks.json \
+  --restart unless-stopped \
+  ghcr.io/jungley8/subconverter-ng:latest
+```
+
+- When `SUBNG_API_ACCESS_TOKEN` is unset, `SUBNG_SHORTLINK_ALLOW_ANONYMOUS=true` must be explicitly set to start with shortlinks enabled, and `PUT /short/{id}` / `DELETE /short/{id}` fail closed with `403`.
+- For a dedicated short domain, set `SUBNG_SHORTLINK_BASE_URL` to your domain and `SUBNG_SHORTLINK_PATH_PREFIX=/`.
 
 ## Pulling a private image
 

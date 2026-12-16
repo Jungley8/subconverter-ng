@@ -237,5 +237,25 @@ func (c *Config) Summary() string {
 		}
 	}
 
+	if c.Shortlink.Enabled {
+		ttlDesc := "never"
+		if c.Shortlink.DefaultTTL > 0 {
+			ttlDesc = c.Shortlink.DefaultTTL.String()
+		}
+		maxEntries := c.Shortlink.MaxEntries
+		if maxEntries == 0 {
+			maxEntries = 1000
+		}
+		fmt.Fprintf(&b, "  shortlink:      enabled (prefix=%s, max=%d, ttl=%s, custom_key=%v)\n",
+			c.Shortlink.NormalizedPathPrefix(), maxEntries, ttlDesc, c.Shortlink.AllowCustomKey)
+		fmt.Fprintf(&b, "    store:        %s\n", c.Shortlink.StorePath)
+		if strings.TrimSpace(c.Shortlink.BaseURL) != "" {
+			fmt.Fprintf(&b, "    base url:     %s\n", RedactURL(c.Shortlink.BaseURL))
+		}
+		if c.Shortlink.AllowAnonymous && strings.TrimSpace(c.APIAccessToken) == "" {
+			b.WriteString("    WARNING:      shortlink.allow_anonymous=true without api_access_token (anyone who can reach this server can create shortlinks; PUT/DELETE remain blocked)\n")
+		}
+	}
+
 	return b.String()
 }

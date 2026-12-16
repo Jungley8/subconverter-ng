@@ -131,7 +131,8 @@ docker compose up -d
 - `SUBNG_PROXY`：全局上游代理
 - `SUBNG_FLARESOLVERR_URL`：FlareSolverr 服务地址
 - `SUBNG_USER_AGENT`：自定义网络请求 User-Agent
-- `SUBNG_API_TOKEN`：API 访问控制凭证（`api_access_token`）
+- `SUBNG_API_ACCESS_TOKEN`：API 访问控制凭证（`api_access_token`）
+- `SUBNG_SHORTLINK_ENABLED` / `SUBNG_SHORTLINK_STORE_PATH` / `SUBNG_SHORTLINK_PATH_PREFIX` / `SUBNG_SHORTLINK_BASE_URL`：启用内置自建短链接服务（支持自定义路径前缀与 `PUT /short/{id}` 原地更新）
 
 ## 开发与编译
 
