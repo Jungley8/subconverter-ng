@@ -43,7 +43,9 @@ http://127.0.0.1:25500/
 
 ### 第三步：分流规则
 
-选择外部 INI 规则配置（兼容 subconverter 与 ACL4SSR）。
+选择外部 `config.ini` 规则配置（兼容 subconverter 与 ACL4SSR）。
+
+外部 `config.ini` 统一控制分流规则、节点筛选（`include_remarks` / `exclude_remarks` / `exclude_protocol`）、重命名（`rename`）与 emoji 行为（`add_emoji` / `remove_old_emoji`）。需要按次覆盖时，使用 [URL 参数](url-params.md)。Web 界面不提供这些开关，避免静默覆盖规则配置。
 
 服务端配置 `config_presets`（或 `SUBNG_CONFIG_PRESETS`）后，界面显示预设下拉框。选择预设可一键填入，也可手动输入自定义 URL。
 
@@ -53,19 +55,15 @@ http://127.0.0.1:25500/
 
 **高级设置** 折叠面板默认收起。标题栏实时展示已启用的覆盖项摘要徽章，并提供一键重置按钮。
 
-展开后包含三个分组：
+展开后包含两个分组：
 
-1. **节点筛选**：
-   - 设置 `include` 与 `exclude` 正则表达式。
-   - 使用 `exclude` 快捷填充，一键填入常用垃圾节点过滤规则。
-   - 点击 `exclude_protocol` 标签按钮，排除指定协议。
-2. **节点与连接选项**：
-   - 切换 `emoji`、`dedup`、`sort`、`fdn`、`scv`、`udp`、`tfo`、`append_type`、`tailscale`。
+1. **节点与连接选项**：
+   - 切换 `dedup`、`sort`、`fdn`、`scv`、`udp`、`tfo`、`append_type`、`tailscale`。
    - 在 Provider 模式或纯节点目标下，不适用的选项会自动置灰。
-3. **网络抓取**：
+2. **网络抓取**：
    - 从预设下拉或自定义输入设置抓取 `ua`。
    - 设置仅对本次请求生效的上游 `proxy`。
-   - 服务端通过 `proxy` 发起拉取，请填写服务端可达地址，勿填本机 `127.0.0.1`。
+   - 服务端通过 `proxy` 发起拉取。请填写服务端可达地址，勿填本机 `127.0.0.1`。
 
 所有参数含义详见 [URL 参数](url-params.md)。
 

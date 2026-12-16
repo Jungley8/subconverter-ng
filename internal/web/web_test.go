@@ -57,7 +57,6 @@ func TestHandler_ServesIndex(t *testing.T) {
 		`id="configPreset"`,
 		"/config-presets",
 		"规则预设…",
-		"params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'))",
 		"/short-config",
 		`id="shortlinkBox"`,
 		`id="shortKey"`,
@@ -75,7 +74,16 @@ func TestHandler_ServesIndex(t *testing.T) {
 			t.Errorf("expected body to contain %q", expected)
 		}
 	}
-	if strings.Contains(body, "$('interval')") {
-		t.Error("the provider interval field must not send interval= (that param is hours, not provider seconds)")
+	for _, forbidden := range []string{
+		`id="include"`,
+		`id="exclude"`,
+		`id="exclude_protocol"`,
+		`id="emoji"`,
+		`params.push('emoji=`,
+		`$('interval')`,
+	} {
+		if strings.Contains(body, forbidden) {
+			t.Errorf("expected body not to contain %q", forbidden)
+		}
 	}
 }

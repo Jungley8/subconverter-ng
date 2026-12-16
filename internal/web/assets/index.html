@@ -1236,7 +1236,7 @@
                   <label for="provider_interval">更新间隔（秒）</label>
                   <input type="text" id="provider_interval" placeholder="86400">
                 </div>
-                <div class="notice-amber" id="providerHint" hidden>仅 mihomo（Clash.Meta）内核支持；emoji、改名、fdn、去重与协议排除不作用于托管节点。</div>
+                <div class="notice-amber" id="providerHint" hidden>仅 mihomo（Clash.Meta）内核支持；外部配置里的 emoji、改名，以及去重/fdn 等服务端处理不作用于托管节点。</div>
               </div>
 
               <div id="ctxSingbox" hidden>
@@ -1280,6 +1280,7 @@
               </select>
               <input type="text" id="config" placeholder="https://.../config.ini">
             </div>
+            <p class="hint">分流规则、节点筛选、重命名与 Emoji 均由外部配置控制</p>
           </div>
 
           <details class="adv-box" id="advancedBox">
@@ -1293,43 +1294,8 @@
             </summary>
             <div class="adv-body">
               <div class="adv-group">
-                <h4 class="adv-group-title">节点筛选</h4>
-                <div class="field">
-                  <label for="include">保留节点</label>
-                  <input type="text" id="include" placeholder="正则，如 (?i)(港|HK)">
-                </div>
-                <div class="field">
-                  <div class="step-head" style="margin-bottom:6px;">
-                    <label for="exclude" style="margin:0;">排除节点</label>
-                    <button type="button" class="btn-link" id="fillCommonExcludeBtn">填入常用过滤</button>
-                  </div>
-                  <input type="text" id="exclude" placeholder="正则，如 (?i)(到期|流量|官网)">
-                </div>
-                <div class="field" id="excludeProtocolWrap">
-                  <label for="exclude_protocol">排除协议</label>
-                  <input type="text" id="exclude_protocol" placeholder="逗号分隔，如 hysteria2, tuic">
-                  <div class="pill-row" id="excludeProtoPills" style="margin-top:8px;">
-                    <button type="button" class="pill-btn" data-proto="hysteria2">hysteria2</button>
-                    <button type="button" class="pill-btn" data-proto="tuic">tuic</button>
-                    <button type="button" class="pill-btn" data-proto="anytls">anytls</button>
-                    <button type="button" class="pill-btn" data-proto="wireguard">wireguard</button>
-                    <button type="button" class="pill-btn" data-proto="ssr">ssr</button>
-                  </div>
-                  <span class="inactive-tag">Provider 下不生效</span>
-                </div>
-              </div>
-
-              <div class="adv-group">
                 <h4 class="adv-group-title">节点与连接选项</h4>
                 <div class="toggles">
-                  <label class="toggle" data-opt="emoji">
-                    <input type="checkbox" id="emoji" checked>
-                    <span class="toggle-text">
-                      <span class="toggle-title">自动国旗 Emoji</span>
-                      <span class="toggle-desc">按地区补全旗帜</span>
-                      <span class="inactive-tag">Provider 下不生效</span>
-                    </span>
-                  </label>
                   <label class="toggle" data-opt="dedup">
                     <input type="checkbox" id="dedup">
                     <span class="toggle-text">
@@ -1740,8 +1706,8 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   })();
 
   var STORE_KEY_FORM = 'subng.form.v1';
-  var TEXT_FIELDS = ['urls', 'config', 'target', 'ua', 'targetVersion', 'include', 'exclude', 'proxy', 'provider_interval', 'exclude_protocol'];
-  var FLAG_FIELDS = ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale', 'emoji', 'provider'];
+  var TEXT_FIELDS = ['urls', 'config', 'target', 'ua', 'targetVersion', 'proxy', 'provider_interval'];
+  var FLAG_FIELDS = ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale', 'provider'];
   var TARGET_LABELS = {
     clash: 'Clash / mihomo',
     singbox: 'sing-box',
@@ -1753,7 +1719,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     ssd: 'SSD'
   };
   var OPT_LABELS = {
-    emoji: '自动国旗 Emoji',
     dedup: '节点去重',
     sort: '节点排序',
     fdn: '过滤不兼容',
@@ -1799,17 +1764,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     }
   }
 
-  function syncExcludeProtocolPills() {
-    var parts = $('exclude_protocol').value.split(',').map(function (s) {
-      return s.trim().toLowerCase();
-    }).filter(Boolean);
-    var pills = $('excludeProtoPills').querySelectorAll('.pill-btn');
-    for (var i = 0; i < pills.length; i++) {
-      var p = pills[i].dataset.proto;
-      pills[i].classList.toggle('active', parts.indexOf(p) !== -1);
-    }
-  }
-
   function syncTargetUI() {
     var t = $('target').value || 'clash';
     var cards = $('targetGroup').querySelectorAll('.target-card');
@@ -1833,7 +1787,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     }
 
     var providerActive = t === 'clash' && $('provider').checked;
-    var providerDimmedOpts = ['emoji', 'dedup', 'sort', 'fdn', 'append_type'];
+    var providerDimmedOpts = ['dedup', 'sort', 'fdn', 'append_type'];
     var toggles = document.querySelectorAll('.toggle[data-opt]');
     for (var j = 0; j < toggles.length; j++) {
       var opt = toggles[j].dataset.opt;
@@ -1842,15 +1796,10 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       if (isNodeOnly && opt === 'tailscale') { dim = true; }
       toggles[j].classList.toggle('is-inactive', dim);
     }
-    $('excludeProtocolWrap').classList.toggle('is-inactive', providerActive);
   }
 
   function getNonDefaultSummary() {
     var items = [];
-    if ($('include').value.trim()) { items.push('保留规则'); }
-    if ($('exclude').value.trim()) { items.push('排除规则'); }
-    if ($('exclude_protocol').value.trim()) { items.push('排除协议'); }
-    if (!$('emoji').checked) { items.push('关闭 Emoji'); }
     ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
       if ($(k).checked) { items.push(OPT_LABELS[k]); }
     });
@@ -1919,13 +1868,9 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     var optsBox = $('summaryOpts');
     optsBox.innerHTML = '';
     var enabled = [];
-    if ($('emoji').checked) { enabled.push('Emoji'); }
     ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
       if ($(k).checked) { enabled.push(OPT_LABELS[k]); }
     });
-    if ($('include').value.trim()) { enabled.push('保留过滤'); }
-    if ($('exclude').value.trim()) { enabled.push('排除过滤'); }
-    if ($('exclude_protocol').value.trim()) { enabled.push('排除协议'); }
     if ($('ua').value.trim()) { enabled.push('自定义 UA'); }
     if ($('proxy').value.trim()) { enabled.push('上游代理'); }
     if (enabled.length === 0) {
@@ -1954,7 +1899,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     syncProviderUI();
     syncTargetUI();
     syncSingboxVersionPills();
-    syncExcludeProtocolPills();
     updateAdvancedSummary();
     updateLiveSummary();
     markResultStale();
@@ -1964,7 +1908,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   syncProviderUI();
   syncTargetUI();
   syncSingboxVersionPills();
-  syncExcludeProtocolPills();
   updateAdvancedSummary();
   updateLiveSummary();
 
@@ -2006,42 +1949,15 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     $('urls').focus();
   });
 
-  $('fillCommonExcludeBtn').addEventListener('click', function () {
-    $('exclude').value = '(?i)(到期|过期|剩余|流量|套餐|官网|重置|更新|弃用)';
-    onFormChanged();
-  });
-
-  $('excludeProtoPills').addEventListener('click', function (e) {
-    var btn = e.target.closest('.pill-btn');
-    if (!btn) return;
-    var proto = btn.dataset.proto;
-    var parts = $('exclude_protocol').value.split(',').map(function (s) {
-      return s.trim();
-    }).filter(Boolean);
-    var lower = parts.map(function (s) { return s.toLowerCase(); });
-    var idx = lower.indexOf(proto);
-    if (idx !== -1) {
-      parts.splice(idx, 1);
-    } else {
-      parts.push(proto);
-    }
-    $('exclude_protocol').value = parts.join(', ');
-    onFormChanged();
-  });
-
   $('resetAdvancedBtn').addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
-    $('include').value = '';
-    $('exclude').value = '';
-    $('exclude_protocol').value = '';
     $('ua').value = '';
     $('uaPreset').value = '';
     $('proxy').value = '';
     ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
       $(k).checked = false;
     });
-    $('emoji').checked = true;
     onFormChanged();
     showToast('已恢复默认高级设置');
   });
@@ -2136,11 +2052,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     var config = $('config').value.trim();
     if (config) { params.push('config=' + encodeURIComponent(config)); }
 
-    var includeRe = $('include').value.trim();
-    if (includeRe) { params.push('include=' + encodeURIComponent(includeRe)); }
-    var excludeRe = $('exclude').value.trim();
-    if (excludeRe) { params.push('exclude=' + encodeURIComponent(excludeRe)); }
-
     var providerInterval = $('provider_interval').value.trim();
     if ($('target').value === 'clash' && $('provider').checked) {
       params.push('provider=true');
@@ -2150,13 +2061,9 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
       if ($(k).checked) { params.push(k + '=true'); }
     });
-    params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'));
 
     var proxy = $('proxy').value.trim();
     if (proxy) { params.push('proxy=' + encodeURIComponent(proxy)); }
-
-    var excludeProto = $('exclude_protocol').value.trim();
-    if (excludeProto) { params.push('exclude_protocol=' + encodeURIComponent(excludeProto)); }
 
     return window.location.origin + '/sub?' + params.join('&');
   }

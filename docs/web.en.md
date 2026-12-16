@@ -43,7 +43,9 @@ Contextual options appear only when you select a matching client:
 
 ### Step 3: Routing rules
 
-Choose an external INI rule config (subconverter / ACL4SSR compatible).
+Choose an external `config.ini` rule file (subconverter / ACL4SSR compatible).
+
+The external `config.ini` controls routing rules, node filtering (`include_remarks` / `exclude_remarks` / `exclude_protocol`), renaming (`rename`), and emoji behavior (`add_emoji` / `remove_old_emoji`). Set [URL Parameters](url-params.md) when you need per-request overrides. The Web UI omits these controls to prevent silent overrides.
 
 When the server defines `config_presets` (or `SUBNG_CONFIG_PRESETS`), a preset dropdown appears. Select a preset to fill the URL, or type a custom URL.
 
@@ -53,19 +55,15 @@ When the server defines `config_presets` (or `SUBNG_CONFIG_PRESETS`), a preset d
 
 The **Advanced settings** accordion starts collapsed. Its header shows live summary badges for active overrides and a one-click reset button.
 
-Expand it to access three grouped sections:
+Expand it to access two grouped sections:
 
-1. **Node filtering**:
-   - Set `include` and `exclude` regex filters.
-   - Use the quick-fill control on `exclude` to insert common junk-node filters.
-   - Click `exclude_protocol` pills to exclude specific protocols.
-2. **Node & connection options**:
-   - Toggle `emoji`, `dedup`, `sort`, `fdn`, `scv`, `udp`, `tfo`, `append_type`, and `tailscale`.
+1. **Node & connection options**:
+   - Toggle `dedup`, `sort`, `fdn`, `scv`, `udp`, `tfo`, `append_type`, and `tailscale`.
    - The UI dims options that do not apply in Provider mode or node-only targets.
-3. **Network fetch**:
+2. **Network fetch**:
    - Set `ua` from preset User-Agents or custom text.
    - Set an upstream `proxy` for this request only.
-   - The server fetches subscriptions through `proxy`, so use an address reachable from the server, not `127.0.0.1`.
+   - The server fetches subscriptions through `proxy`. Use an address reachable from the server, not `127.0.0.1`.
 
 All option names match the [URL Parameters](url-params.md) reference.
 
