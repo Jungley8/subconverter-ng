@@ -14,6 +14,12 @@
 
 `subconverter` is a classic tool, but active development has slowed. Modern protocols and transports such as Snell, ShadowTLS, Hysteria2, TUIC, VLESS Reality, and XHTTP are often missing. `subconverter-ng` is a pure Go rewrite. It **preserves the identical URL interface** as a drop-in replacement, targets **Clash.Meta (mihomo)** alongside major modern clients, and ships first-class protocol support.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/web-ui-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/web-ui-light.png">
+  <img alt="subconverter-ng Web UI" src="docs/images/web-ui-light.png">
+</picture>
+
 ## Features
 
 - ✅ **Drop-in compatibility**: `/sub?target=clash&url=...&config=...` keeps existing client setups working.
@@ -24,7 +30,7 @@
 - ✅ **Zero-trust security defense**: Network-level SSRF defense with DNS rebinding protection (`allow_private_cidrs` can allow specific internal hosts). Mandatory credential redaction in logs and responses. Strict HTTP 424/422 responses on conversion failures to prevent client config poisoning, and the error body survives reverse proxies such as Cloudflare that replace 5xx pages.
 - ✅ **Concurrency resilience**: Cross-request SingleFlight deduplication prevents thundering herd loads on upstream servers and GitHub rate-limits. Memory cache with capacity bounds and eviction. Response stream limits (10MB max).
 - ✅ **Production observability**: Structured `log/slog` logging. Native health endpoints (`/healthz`, `/readyz`). Graceful shutdown via `SIGTERM`/`SIGINT`. Optional access token authentication (`api_access_token`).
-- ✅ **Node processing**: Dedup (`dedup`), unsupported cipher filtering (`fdn`), protocol prefixing (`append_type`), Tailscale rules (`tailscale`), regex `rename`, and emoji additions/removals.
+- ✅ **Node processing**: Dedup (`dedup`), unsupported cipher filtering (`fdn`), protocol prefixing (`append_type`), regex `rename`, and emoji additions/removals.
 - ✅ **Rulesets & external configs**: Parses subconverter INI external configs (`ruleset=` / `custom_proxy_group=` / `clash_rule_base`), compatible with ACL4SSR and `expand=false` rule-providers.
 - ✅ **Dual operation modes**: HTTP service daemon and one-shot offline CLI converter.
 - ✅ **Cross-platform router builds**: Pre-built binaries for Linux, macOS, Windows, and OpenWrt routers (MIPS, MIPSLE, ARMv7).
@@ -108,7 +114,6 @@ See [docs/url-params.md](docs/url-params.md) for full documentation. Common opti
 | `fdn` | Filter nodes unsupported by Clash.Meta |
 | `list` | Output node list only without groups or rules (**clash only**) |
 | `append_type` | Prepend `[TYPE]` to node names |
-| `tailscale` | Prepend Tailscale DIRECT rules (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) |
 | `exclude_protocol` | Exclude nodes by protocol or type (e.g. `hy2,tuic,awg`; alias: `exclude_protocols`) |
 | `expand` | Set to `false` to output rule-providers referencing remote rules (**clash only**) |
 | `emoji` `add_emoji` `remove_emoji` | Add or remove emoji tags |

@@ -58,8 +58,8 @@ The **Advanced settings** accordion starts collapsed. Its header shows live summ
 Expand it to access two grouped sections:
 
 1. **Node & connection options**:
-   - Toggle `dedup`, `sort`, `fdn`, `scv`, `udp`, `tfo`, `append_type`, and `tailscale`.
-   - The UI dims options that do not apply in Provider mode or node-only targets.
+   - Toggle `dedup`, `sort`, `fdn`, `scv`, `udp`, `tfo`, and `append_type`.
+   - The UI dims options that do not apply in Provider mode.
 2. **Network fetch**:
    - Set `ua` from preset User-Agents or custom text.
    - Set an upstream `proxy` for this request only.

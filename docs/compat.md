@@ -16,7 +16,6 @@
 | `&provider=true` `&provider_interval=` | Clash proxy-provider 模式：只输出骨架，节点由 mihomo 自己拉 |
 | `&ua=` `&proxy=` | 按请求覆盖抓取 UA 与上游代理 |
 | `&nocache=1` | 绕过共享缓存重抓 |
-| `&tailscale` | 前置 Tailscale 直连规则 |
 | `target=ssd` | 输出 SSD 订阅 |
 | `target=singbox/1.13` | 按目标内核版本门控协议与 schema |
 

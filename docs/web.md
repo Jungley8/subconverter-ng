@@ -58,8 +58,8 @@ http://127.0.0.1:25500/
 展开后包含两个分组：
 
 1. **节点与连接选项**：
-   - 切换 `dedup`、`sort`、`fdn`、`scv`、`udp`、`tfo`、`append_type`、`tailscale`。
-   - 在 Provider 模式或纯节点目标下，不适用的选项会自动置灰。
+   - 切换 `dedup`、`sort`、`fdn`、`scv`、`udp`、`tfo`、`append_type`。
+   - 在 Provider 模式下，不适用的选项会自动置灰。
 2. **网络抓取**：
    - 从预设下拉或自定义输入设置抓取 `ua`。
    - 设置仅对本次请求生效的上游 `proxy`。

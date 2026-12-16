@@ -111,15 +111,12 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 		// synthesize the minimal select + url-test pair over the providers.
 		groups = defaultProviderGroups(providerNames)
 		rules = []string{"MATCH,🚀 节点选择"}
-		if opts.Tailscale {
-			rules = append(tailscaleRuleLines(), rules...)
-		}
 	} else {
 		if opts.UseRuleProviders {
-			rules, ruleProviders, res.SkippedRules = buildRuleProviders(cfg, opts)
+			rules, ruleProviders, res.SkippedRules = buildRuleProviders(cfg)
 		} else {
 			var skippedRules []string
-			rules, skippedRules = buildRules(ctx, cfg, f, opts)
+			rules, skippedRules = buildRules(ctx, cfg, f)
 			res.SkippedRules = skippedRules
 		}
 	}
@@ -156,8 +153,7 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 		setMappingValue(root, "proxies", proxiesNode)
 		setMappingValue(root, "proxy-providers", providersNode)
 		setMappingValue(root, "proxy-groups", groupsNode)
-		switch existing := mappingValue(root, "rules"); {
-		case cfg.OverwriteRules || existing == nil:
+		if existing := mappingValue(root, "rules"); cfg.OverwriteRules || existing == nil {
 			rulesNode, err := yamlNode(rules)
 			if err != nil {
 				return nil, err
@@ -170,12 +166,6 @@ func GenerateClashProvider(ctx context.Context, localNodes []*proxy.Proxy, cfg *
 				}
 				setMappingValue(root, "rule-providers", ruleProvidersNode)
 			}
-		case opts.Tailscale:
-			rulesNode, err := prependRules(existing, tailscaleRuleLines())
-			if err != nil {
-				return nil, err
-			}
-			setMappingValue(root, "rules", rulesNode)
 		}
 		y, err := encodeBase(root, width)
 		if err != nil {

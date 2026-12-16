@@ -550,24 +550,6 @@ func TestGenerateClash_CustomRuleBaseErrors(t *testing.T) {
 	}
 }
 
-func TestGenerateClash_CustomRuleBaseTailscalePrepend(t *testing.T) {
-	base := "rules:\n  - MATCH,G\n"
-	cfg := &extconfig.Config{
-		ClashRuleBase:  "https://example.com/base.yml",
-		OverwriteRules: false,
-	}
-	res, err := GenerateClash(context.Background(), mkNodes(), cfg, fakeFetcher{"base.yml": []byte(base)}, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := string(res.Output)
-	ts := strings.Index(out, "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve")
-	match := strings.Index(out, "MATCH,G")
-	if ts < 0 || match < 0 || ts > match {
-		t.Errorf("tailscale rules not prepended before base rules:\n%s", out)
-	}
-}
-
 func TestGenerateClash_CustomRuleBaseNullRules(t *testing.T) {
 	base := "rules:\nproxies:\n"
 	cfg := &extconfig.Config{
@@ -587,36 +569,6 @@ func TestGenerateClash_CustomRuleBaseNullRules(t *testing.T) {
 	}
 	if len(doc.Rules) != 1 || doc.Rules[0] != "MATCH,G" {
 		t.Errorf("rules = %v, want the generated [MATCH,G]", doc.Rules)
-	}
-}
-
-func TestGenerateClash_CustomRuleBaseAliasRules(t *testing.T) {
-	base := "x-rules: &r\n  - MATCH,BASE\nrules: *r\n"
-	cfg := &extconfig.Config{
-		ClashRuleBase: "https://example.com/base.yml",
-	}
-	res, err := GenerateClash(context.Background(), mkNodes(), cfg, fakeFetcher{"base.yml": []byte(base)}, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal(res.Output, &doc); err != nil {
-		t.Fatal(err)
-	}
-	want := []string{
-		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
-		"IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
-		"MATCH,BASE",
-	}
-	if len(doc.Rules) != len(want) {
-		t.Fatalf("rules = %v, want %v", doc.Rules, want)
-	}
-	for i := range want {
-		if doc.Rules[i] != want[i] {
-			t.Errorf("rules[%d] = %q, want %q", i, doc.Rules[i], want[i])
-		}
 	}
 }
 
@@ -751,29 +703,6 @@ func TestGenerateClash_CustomRuleBaseChainedMerge(t *testing.T) {
 	}
 	if len(doc.Rules) != 1 || doc.Rules[0] != "MATCH,A" {
 		t.Errorf("rules = %v, want the chained merged [MATCH,A]", doc.Rules)
-	}
-}
-
-func TestGenerateClash_CustomRuleBaseNullOverridesMerge(t *testing.T) {
-	base := "a: &a\n  rules:\n    - MATCH,MERGED\n<<: *a\nrules:\n"
-	cfg := &extconfig.Config{ClashRuleBase: "https://example.com/base.yml"}
-	res, err := GenerateClash(context.Background(), mkNodes(), cfg, fakeFetcher{"base.yml": []byte(base)}, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal(res.Output, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if len(doc.Rules) != 2 {
-		t.Fatalf("rules = %v, want only the two tailscale lines", doc.Rules)
-	}
-	for _, r := range doc.Rules {
-		if r == "MATCH,MERGED" {
-			t.Errorf("explicit null rules must not fall back to the merge: %v", doc.Rules)
-		}
 	}
 }
 

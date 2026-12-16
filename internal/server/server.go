@@ -334,7 +334,6 @@ func (s *Server) serveSub(w http.ResponseWriter, r *http.Request, q url.Values) 
 			FilterDeprecated: boolParam(q.Get("fdn"), false),
 			AppendType:       boolParam(q.Get("append_type"), false),
 			ListOnly:         boolParam(q.Get("list"), false),
-			Tailscale:        boolParam(q.Get("tailscale"), false),
 			ExcludeProtocols: parseProtocolParams(q),
 		},
 		// Emoji tribools (nil when the param is absent) resolved in convert.

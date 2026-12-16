@@ -301,25 +301,6 @@ func TestGenerateClashProvider_CustomRuleBaseKeepsLayout(t *testing.T) {
 	}
 }
 
-func TestGenerateClashProvider_BaseTailscalePrepend(t *testing.T) {
-	const ini = "[custom]\n" +
-		"custom_proxy_group=G`select`.*\n" +
-		"clash_rule_base=https://example.com/base.yml\n"
-	cfg := extconfig.Parse([]byte(ini))
-	base := "rules:\n  - MATCH,BASE\n"
-	opts := Options{ProviderMode: true, ProviderURLs: []string{"https://airport.example/sub"}, Tailscale: true}
-	res, err := GenerateClashProvider(context.Background(), nil, cfg, fakeFetcher{"base.yml": []byte(base)}, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := string(res.Output)
-	ts := strings.Index(out, "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve")
-	match := strings.Index(out, "MATCH,BASE")
-	if ts < 0 || match < 0 || ts > match {
-		t.Errorf("tailscale rules not prepended before base rules:\n%s", out)
-	}
-}
-
 func TestGenerateClashProvider_RE2OnlySelectorRejected(t *testing.T) {
 	cfg := extconfig.Parse([]byte("[custom]\ncustom_proxy_group=G`select`\\QHK\\E\n"))
 	opts := Options{ProviderMode: true, ProviderURLs: []string{"https://airport.example/sub"}}
@@ -442,30 +423,5 @@ func TestGenerateClashProvider_UseRuleProviders(t *testing.T) {
 	outBase := string(resBase.Output)
 	if !strings.Contains(outBase, "rule-providers:") || !strings.Contains(outBase, "RULE-SET,provider_1,🚀 Proxy") {
 		t.Errorf("clash_rule_base output missing rule-providers or RULE-SET:\n%s", outBase)
-	}
-}
-
-func TestGenerateClashProvider_DefaultTailscalePrepend(t *testing.T) {
-	res, err := GenerateClashProvider(context.Background(), nil, &extconfig.Config{}, fakeFetcher{}, Options{
-		ProviderMode: true,
-		ProviderURLs: []string{"https://airport.example/sub"},
-		Tailscale:    true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal(res.Output, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if len(doc.Rules) < 3 {
-		t.Fatalf("rules = %v, want tailscale rules + MATCH", doc.Rules)
-	}
-	if doc.Rules[0] != "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve" ||
-		doc.Rules[1] != "IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve" ||
-		doc.Rules[len(doc.Rules)-1] != "MATCH,🚀 节点选择" {
-		t.Errorf("rules = %v, want tailscale DIRECT rules ahead of MATCH", doc.Rules)
 	}
 }

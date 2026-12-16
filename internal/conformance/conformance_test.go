@@ -369,7 +369,6 @@ func TestClashClientAcceptsOutput(t *testing.T) {
 				req.Gen.UDP = true
 				req.Gen.TFO = true
 				req.Gen.SkipCertVerify = true
-				req.Gen.Tailscale = true
 			}
 			out := run(t, fixtures(t), req)
 

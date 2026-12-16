@@ -81,6 +81,8 @@ func TestHandler_ServesIndex(t *testing.T) {
 		`id="emoji"`,
 		`params.push('emoji=`,
 		`$('interval')`,
+		`id="tailscale"`,
+		`'tailscale'`,
 	} {
 		if strings.Contains(body, forbidden) {
 			t.Errorf("expected body not to contain %q", forbidden)

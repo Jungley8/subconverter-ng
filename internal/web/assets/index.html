@@ -1349,14 +1349,6 @@
                       <span class="inactive-tag">Provider 下不生效</span>
                     </span>
                   </label>
-                  <label class="toggle" data-opt="tailscale">
-                    <input type="checkbox" id="tailscale">
-                    <span class="toggle-text">
-                      <span class="toggle-title">Tailscale 直连</span>
-                      <span class="toggle-desc">内网段 100.64.0.0/10 直连</span>
-                      <span class="inactive-tag">无规则不生效</span>
-                    </span>
-                  </label>
                 </div>
               </div>
 
@@ -1707,7 +1699,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
 
   var STORE_KEY_FORM = 'subng.form.v1';
   var TEXT_FIELDS = ['urls', 'config', 'target', 'ua', 'targetVersion', 'proxy', 'provider_interval'];
-  var FLAG_FIELDS = ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale', 'provider'];
+  var FLAG_FIELDS = ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'provider'];
   var TARGET_LABELS = {
     clash: 'Clash / mihomo',
     singbox: 'sing-box',
@@ -1725,8 +1717,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     scv: '跳过证书校验',
     udp: '强制 UDP',
     tfo: 'TFO',
-    append_type: '节点名加协议',
-    tailscale: 'Tailscale 直连'
+    append_type: '节点名加协议'
   };
   var nodeOnlyRulesExpanded = false;
   var hasGeneratedOnce = false;
@@ -1791,16 +1782,14 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     var toggles = document.querySelectorAll('.toggle[data-opt]');
     for (var j = 0; j < toggles.length; j++) {
       var opt = toggles[j].dataset.opt;
-      var dim = false;
-      if (providerActive && providerDimmedOpts.indexOf(opt) !== -1) { dim = true; }
-      if (isNodeOnly && opt === 'tailscale') { dim = true; }
+      var dim = providerActive && providerDimmedOpts.indexOf(opt) !== -1;
       toggles[j].classList.toggle('is-inactive', dim);
     }
   }
 
   function getNonDefaultSummary() {
     var items = [];
-    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
+    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type'].forEach(function (k) {
       if ($(k).checked) { items.push(OPT_LABELS[k]); }
     });
     if ($('ua').value.trim()) { items.push('自定义 UA'); }
@@ -1868,7 +1857,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     var optsBox = $('summaryOpts');
     optsBox.innerHTML = '';
     var enabled = [];
-    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
+    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type'].forEach(function (k) {
       if ($(k).checked) { enabled.push(OPT_LABELS[k]); }
     });
     if ($('ua').value.trim()) { enabled.push('自定义 UA'); }
@@ -1955,7 +1944,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     $('ua').value = '';
     $('uaPreset').value = '';
     $('proxy').value = '';
-    ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
+    ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type'].forEach(function (k) {
       $(k).checked = false;
     });
     onFormChanged();
@@ -2058,7 +2047,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       if (providerInterval) { params.push('provider_interval=' + encodeURIComponent(providerInterval)); }
     }
 
-    ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
+    ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type'].forEach(function (k) {
       if ($(k).checked) { params.push(k + '=true'); }
     });
 
