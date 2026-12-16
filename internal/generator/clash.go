@@ -16,18 +16,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// tailscaleRuleLines is the neutral tailscaleRules set formatted as Clash rule
-// lines, for the paths that work on rendered strings rather than Rule values.
-func tailscaleRuleLines() []string {
-	lines := make([]string, 0, len(tailscaleRules))
-	for _, r := range tailscaleRules {
-		if line, ok := formatClashRule(r); ok {
-			lines = append(lines, line)
-		}
-	}
-	return lines
-}
-
 // Fetcher fetches remote rulesets and base configs.
 type Fetcher interface {
 	Get(ctx context.Context, url string) ([]byte, error)
@@ -73,11 +61,6 @@ type Options struct {
 	// ListOnly emits only the proxies list (the `proxies:` document) with no
 	// groups or rules. Maps to &list=true.
 	ListOnly bool
-
-	// Tailscale, when true, prepends Tailscale DIRECT rules
-	// (100.64.0.0/10 and fd7a:115c:a1e0::/48) to the top of the rule list.
-	// Maps to &tailscale=true.
-	Tailscale bool
 
 	// TargetVersion is the optional client version parsed from a "name/version"
 	// target spec (e.g. "singbox/1.3"); nil means no version was declared, in
@@ -252,10 +235,10 @@ func GenerateClash(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.Con
 	var rules []string
 	var providers map[string]any
 	if opts.UseRuleProviders {
-		rules, providers, res.SkippedRules = buildRuleProviders(cfg, opts)
+		rules, providers, res.SkippedRules = buildRuleProviders(cfg)
 	} else {
 		var skippedRules []string
-		rules, skippedRules = buildRules(ctx, cfg, f, opts)
+		rules, skippedRules = buildRules(ctx, cfg, f)
 		res.SkippedRules = skippedRules
 	}
 
@@ -291,8 +274,7 @@ func GenerateClash(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.Con
 		setMappingValue(root, "proxy-groups", groupsNode)
 		// rule-providers follows the generated rules: injecting providers while
 		// keeping the base's rules would leave its RULE-SET lines dangling.
-		switch existing := mappingValue(root, "rules"); {
-		case cfg.OverwriteRules || existing == nil:
+		if existing := mappingValue(root, "rules"); cfg.OverwriteRules || existing == nil {
 			rulesNode, err := yamlNode(rules)
 			if err != nil {
 				return nil, err
@@ -305,12 +287,6 @@ func GenerateClash(ctx context.Context, nodes []*proxy.Proxy, cfg *extconfig.Con
 				}
 				setMappingValue(root, "rule-providers", providersNode)
 			}
-		case opts.Tailscale:
-			rulesNode, err := prependRules(existing, tailscaleRuleLines())
-			if err != nil {
-				return nil, err
-			}
-			setMappingValue(root, "rules", rulesNode)
 		}
 		y, err := encodeBase(root, width)
 		if err != nil {
@@ -780,8 +756,8 @@ func resolveSelectors(selectors []string, nodes []*proxy.Proxy, allNames []strin
 // buildRules expands all rulesets in declared order into Clash rule lines. The
 // concurrent fetch + neutral parsing lives in collectRules (common.go); this
 // just formats each neutral Rule as a Clash rule string.
-func buildRules(ctx context.Context, cfg *extconfig.Config, f Fetcher, opts Options) (rules, skipped []string) {
-	neutral, skipped := collectRules(ctx, cfg, f, opts)
+func buildRules(ctx context.Context, cfg *extconfig.Config, f Fetcher) (rules, skipped []string) {
+	neutral, skipped := collectRules(ctx, cfg, f)
 	for _, r := range neutral {
 		if line, ok := formatClashRule(r); ok {
 			rules = append(rules, line)
@@ -798,13 +774,7 @@ func buildRules(ctx context.Context, cfg *extconfig.Config, f Fetcher, opts Opti
 // its group. Inline rulesets ([]GEOIP,CN, []FINAL) stay direct rules so MATCH
 // and inline matchers still work. Providers are deduped by URL: a URL reused
 // across groups yields one provider but a RULE-SET line per (provider,group).
-func buildRuleProviders(cfg *extconfig.Config, opts Options) (rules []string, providers map[string]any, skipped []string) {
-	if opts.Tailscale {
-		rules = append(rules,
-			"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
-			"IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
-		)
-	}
+func buildRuleProviders(cfg *extconfig.Config) (rules []string, providers map[string]any, skipped []string) {
 	if !cfg.EnableRuleGenerator {
 		return rules, providers, nil
 	}

@@ -89,7 +89,6 @@ The declared version also selects the sing-box config schema (from the official 
 | `sort` | Sort by node name | :material-check: |
 | `dedup` | Remove duplicate nodes: nodes with identical connection fields (type/address/port/credentials/transport) keep only the first | :material-check: |
 | `append_type` | Prefix node names with `[type]` (e.g. `[SS] HK 01`) | :material-check: |
-| `tailscale` | Prepend Tailscale DIRECT rules (`100.64.0.0/10` and `fd7a:115c:a1e0::/48` with `no-resolve`) to the very beginning of the rules list | :material-check: |
 | `exclude_protocol` | Exclude nodes by protocol or type (e.g. `hy2,tuic`; aliases: `exclude_protocols`, `exclude_types`, `filter_type`) | :material-check: |
 | `emoji` | Shortcut: `true` = strip old emoji then add flags by rule; `false` = strip emoji and add none. Equivalent to `add_emoji=<value>` plus `remove_emoji=true` | :material-check: |
 | `add_emoji` | Whether to prepend flag emoji to node names by rule (default `true`) | :material-check: |

@@ -16,7 +16,6 @@ This repository is a Go rewrite of [tindy2013/subconverter](https://github.com/t
 | `&provider=true` `&provider_interval=` | Clash proxy-provider mode: emit only the skeleton and let mihomo fetch nodes |
 | `&ua=` `&proxy=` | Override the fetch User-Agent and upstream proxy per request |
 | `&nocache=1` | Bypass the shared cache and refetch |
-| `&tailscale` | Prepend Tailscale direct rules |
 | `target=ssd` | Emit an SSD subscription |
 | `target=singbox/1.13` | Gate protocols and schema by the target kernel version |
 

@@ -3,7 +3,6 @@ package generator
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"strings"
 	"sync"
 	"testing"
@@ -188,99 +187,6 @@ func TestGenerateSocks5AllTargets(t *testing.T) {
 	v2decoded, _ := base64.StdEncoding.DecodeString(string(v2ray.Output))
 	if !strings.Contains(string(v2decoded), "socks5://myuser:mypass@100.106.251.111:1080#Tailscale") {
 		t.Fatalf("v2ray socks5 share link mismatch: %s", v2decoded)
-	}
-}
-
-func TestGenerateTailscaleRules(t *testing.T) {
-	nodes := mkNodes()
-	cfg := &extconfig.Config{
-		EnableRuleGenerator: true,
-		ProxyGroups:         []extconfig.ProxyGroup{{Name: "Proxy", Type: "select", Selectors: []string{".*"}}},
-		Rulesets:            []extconfig.Ruleset{{Group: "Proxy", Inline: "FINAL"}},
-	}
-	f := fakeFetcher{}
-
-	// Clash (Inline)
-	clash, err := GenerateClash(context.Background(), nodes, cfg, f, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal(clash.Output, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if len(doc.Rules) < 3 {
-		t.Fatalf("clash rules len=%d, want >=3", len(doc.Rules))
-	}
-	if doc.Rules[0] != "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve" || doc.Rules[1] != "IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve" {
-		t.Errorf("clash rules[0..1] mismatch: %v", doc.Rules[:2])
-	}
-
-	// Clash (RuleProviders)
-	clashRP, err := GenerateClash(context.Background(), nodes, cfg, f, Options{Tailscale: true, UseRuleProviders: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var docRP struct {
-		Rules []string `yaml:"rules"`
-	}
-	if err := yaml.Unmarshal(clashRP.Output, &docRP); err != nil {
-		t.Fatal(err)
-	}
-	if len(docRP.Rules) < 2 {
-		t.Fatalf("clashRP rules len=%d, want >=2", len(docRP.Rules))
-	}
-	if docRP.Rules[0] != "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve" || docRP.Rules[1] != "IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve" {
-		t.Errorf("clashRP rules[0..1] mismatch: %v", docRP.Rules[:2])
-	}
-
-	// Surge
-	surge, err := GenerateSurge(context.Background(), nodes, cfg, f, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := string(surge.Output)
-	ruleIdx := strings.Index(s, "[Rule]\n")
-	if ruleIdx == -1 {
-		t.Fatal("surge missing [Rule]")
-	}
-	ruleSection := s[ruleIdx+len("[Rule]\n"):]
-	if !strings.HasPrefix(ruleSection, "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve\nIP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve\n") {
-		t.Errorf("surge rule section does not start with tailscale rules:\n%s", ruleSection)
-	}
-
-	// Singbox
-	singbox, err := GenerateSingbox(context.Background(), nodes, cfg, f, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sbDoc struct {
-		Route struct {
-			Rules []map[string]any `json:"rules"`
-		} `json:"route"`
-	}
-	if err := json.Unmarshal(singbox.Output, &sbDoc); err != nil {
-		t.Fatal(err)
-	}
-	if len(sbDoc.Route.Rules) < 3 {
-		t.Fatalf("singbox rules len=%d, want >= 3", len(sbDoc.Route.Rules))
-	}
-	// rule 0 is dns, rule 1 is tailscale v4, rule 2 is tailscale v6
-	r1, r2 := sbDoc.Route.Rules[1], sbDoc.Route.Rules[2]
-	if r1["outbound"] != "direct" || r2["outbound"] != "direct" {
-		t.Errorf("singbox tailscale outbound mismatch: %v %v", r1, r2)
-	}
-
-	// Loon
-	loon, err := GenerateLoon(context.Background(), nodes, cfg, f, Options{Tailscale: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ls := string(loon.Output)
-	if !strings.Contains(ls, "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve") || !strings.Contains(ls, "IP-CIDR,fd7a:115c:a1e0::/48,DIRECT,no-resolve") {
-		t.Errorf("loon missing tailscale rules: %s", ls)
 	}
 }
 
@@ -684,7 +590,7 @@ func TestQuanX_DirectAndRejectLowercase(t *testing.T) {
 			{Group: "DIRECT", Inline: "FINAL"},
 		},
 	}
-	res, err := GenerateQuanX(context.Background(), mkNodes(), cfg, fakeFetcher{}, Options{Tailscale: true})
+	res, err := GenerateQuanX(context.Background(), mkNodes(), cfg, fakeFetcher{}, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -694,8 +600,6 @@ func TestQuanX_DirectAndRejectLowercase(t *testing.T) {
 		"host-suffix, ad.com, reject",
 		"host-suffix, drop.com, reject",
 		"final, direct",
-		"ip-cidr, 100.64.0.0/10, direct, no-resolve",
-		"ip6-cidr, fd7a:115c:a1e0::/48, direct, no-resolve",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("quanx missing lowercase rule %q:\n%s", want, out)
@@ -774,7 +678,7 @@ func TestCollectRules_SemaphoreConcurrency(t *testing.T) {
 		})
 	}
 	tracker := &concurrencyTrackingFetcher{}
-	rules, _ := collectRules(context.Background(), cfg, tracker, Options{})
+	rules, _ := collectRules(context.Background(), cfg, tracker)
 	if len(rules) != 32 {
 		t.Fatalf("expected 32 rules, got %d", len(rules))
 	}

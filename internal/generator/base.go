@@ -388,22 +388,3 @@ func proxiesNode(proxies []map[string]any) (*yaml.Node, error) {
 	}
 	return seq, nil
 }
-
-// prependRules returns a copy of rules with extra entries in front. A base
-// whose rules value is not a sequence is replaced outright: there is nothing
-// to keep.
-func prependRules(rules *yaml.Node, extra []string) (*yaml.Node, error) {
-	if rules == nil || rules.Kind != yaml.SequenceNode {
-		return yamlNode(extra)
-	}
-	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-	for _, e := range extra {
-		n, err := yamlNode(e)
-		if err != nil {
-			return nil, err
-		}
-		seq.Content = append(seq.Content, n)
-	}
-	seq.Content = append(seq.Content, rules.Content...)
-	return seq, nil
-}

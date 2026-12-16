@@ -31,6 +31,7 @@ func TestHandler_ServesIndex(t *testing.T) {
 		"subCost",
 		"subCycle",
 		"subWebsite",
+		"subng.form.v1",
 		"subng.subscriptions.v1",
 		"isSubFormDirty",
 		"dialog-shake",
@@ -38,32 +39,31 @@ func TestHandler_ServesIndex(t *testing.T) {
 		"dialog-confirm-backdrop",
 		"qrBox",
 		"QRCode",
-		"Shadowrocket 推荐",
 		"需公网可访问",
-		// The config input must tell users that leaving it blank falls back to
-		// the server-side default (SUBNG_DEFAULT_CONFIG_URL).
 		"留空用服务端默认",
-		// The provider interval field is seconds and must send provider_interval;
-		// `interval` means the client profile update interval in hours.
 		"provider_interval=",
-		// Every target the server can render must be selectable here,
-		// otherwise the UI cannot produce it at all.
-		`<option value="ssd">`,
-		// Provider mode changes which node processing applies, so the switch
-		// must say what stops working before the user enables it.
-		"id=\"providerHint\"",
-		"emoji、改名、fdn、去重都不生效",
-		"id=\"configPreset\"",
+		`data-target="clash"`,
+		`data-target="singbox"`,
+		`data-target="surge"`,
+		`data-target="shadowrocket"`,
+		`data-target="quanx"`,
+		`data-target="loon"`,
+		`data-target="v2ray"`,
+		`data-target="ssd"`,
+		`id="providerHint"`,
+		`id="switchToClashBtn"`,
+		`id="advancedBox"`,
+		`id="themeToggle"`,
+		`id="configPreset"`,
 		"/config-presets",
 		"规则预设…",
-		"params.push('emoji=' + ($('emoji').checked ? 'true' : 'false'))",
 		"/short-config",
-		"id=\"shortlinkBox\"",
-		"id=\"shortKey\"",
-		"id=\"shortToken\"",
-		"id=\"shortCreateBtn\"",
-		"id=\"shortUpdateBtn\"",
-		"id=\"shortToggleBtn\"",
+		`id="shortlinkBox"`,
+		`id="shortKey"`,
+		`id="shortToken"`,
+		`id="shortCreateBtn"`,
+		`id="shortUpdateBtn"`,
+		`id="shortToggleBtn"`,
 		"sessionStorage",
 		"Authorization",
 		"resetShortlinkState",
@@ -74,7 +74,18 @@ func TestHandler_ServesIndex(t *testing.T) {
 			t.Errorf("expected body to contain %q", expected)
 		}
 	}
-	if strings.Contains(body, "$('interval')") {
-		t.Error("the provider interval field must not send interval= (that param is hours, not provider seconds)")
+	for _, forbidden := range []string{
+		`id="include"`,
+		`id="exclude"`,
+		`id="exclude_protocol"`,
+		`id="emoji"`,
+		`params.push('emoji=`,
+		`$('interval')`,
+		`id="tailscale"`,
+		`'tailscale'`,
+	} {
+		if strings.Contains(body, forbidden) {
+			t.Errorf("expected body not to contain %q", forbidden)
+		}
 	}
 }

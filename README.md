@@ -14,6 +14,12 @@
 
 `subconverter` 已经很经典，但近年迭代变慢，Snell、ShadowTLS、Hysteria2、TUIC、VLESS Reality、XHTTP 等现代协议与传输支持不全。`subconverter-ng` 用 Go 重写，**保持相同的 URL 接口**（可直接替换），对准 **Clash.Meta (mihomo)** 及各现代客户端标准，第一时间支持新协议。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/web-ui-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/web-ui-light.png">
+  <img alt="subconverter-ng Web UI" src="docs/images/web-ui-light.png">
+</picture>
+
 ## 特性
 
 - ✅ **接口兼容**：`/sub?target=clash&url=...&config=...`，老客户端无需改动。
@@ -24,7 +30,7 @@
 - ✅ **安全与纵深防御**：物理连接层防御 SSRF 与 DNS Rebinding（可选 `allow_private_cidrs` 精确放行自有内网）；日志与响应中机场 Token 强制脱敏（Token Redaction）；转换失败严格返回 HTTP 424/422，杜绝返回 200 导致客户端有效配置被覆写（防订阅投毒），且错误正文不会被 Cloudflare 等反向代理的 5xx 页面遮挡。
 - ✅ **并发与抗压韧性**：跨请求 SingleFlight 并发折叠，避免高频请求击垮上游机场或触发 GitHub API 限流；带容量上限的内存缓存；响应体流控保护（10MB 防 OOM）。
 - ✅ **生产级可观测性**：`log/slog` 结构化日志；健康探针（`/healthz`、`/readyz`）；支持 `SIGTERM`/`SIGINT` 优雅停机；可选 API Token 准入保护（`api_access_token`）。
-- ✅ **节点处理**：去重（`dedup`）、过滤不支持节点（`fdn`）、追加协议类型（`append_type`）、Tailscale 直连规则（`tailscale`）、`rename` 正则重命名、emoji 增删（对齐 subconverter）。
+- ✅ **节点处理**：去重（`dedup`）、过滤不支持节点（`fdn`）、追加协议类型（`append_type`）、`rename` 正则重命名、emoji 增删（对齐 subconverter）。
 - ✅ **规则集与外部配置**：解析 subconverter INI 外部配置（`ruleset=` / `custom_proxy_group=` / `exclude_remarks` / `clash_rule_base`），兼容 ACL4SSR 规则与 rule-providers 模式（`expand=false`）。
 - ✅ **两种工作形态**：HTTP 服务守护进程 + CLI 单次离线转换，单静态二进制。
 - ✅ **软路由多架构支持**：提供 Linux、macOS、Windows 以及 OpenWrt 路由器（MIPS / MIPSLE / ARMv7）预编译包。
@@ -108,7 +114,6 @@ docker compose up -d
 | `fdn` | 过滤 Clash.Meta 不支持的节点（如废弃加密的 SS） |
 | `list` | 仅输出节点列表（无分组 / 规则，**仅 clash**） |
 | `append_type` | 节点名前追加 `[类型]` 前缀 |
-| `tailscale` | 注入 Tailscale 直连规则（`100.64.0.0/10`, `fd7a:115c:a1e0::/48`） |
 | `exclude_protocol` | 手动排除指定协议（多个用逗号或竖线分隔，如 `hy2,tuic,awg`；别名 `exclude_protocols`） |
 | `expand` | `false` 时输出 rule-providers 引用远程规则（**仅 clash**） |
 | `emoji` `add_emoji` `remove_emoji` | emoji 增删（对齐 subconverter） |
