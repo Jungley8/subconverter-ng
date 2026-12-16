@@ -4,49 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>subconverter-ng · 订阅链接转换与管理</title>
+<script>(function(){try{var t=localStorage.getItem('subng.theme.v1');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
 <style>
   :root {
-    --bg: #f4f5fb;
-    --bg-grad-a: #eef0fb;
-    --bg-grad-b: #f7f3fb;
+    color-scheme: light;
+    --bg: #f8fafc;
+    --bg-subtle: #f1f5f9;
     --card: #ffffff;
-    --card-subtle: #f8f9fd;
-    --fg: #1c1d28;
-    --muted: #6b6e80;
-    --border: #e3e5ef;
-    --field: #fafbff;
-    --accent: #5b5bf0;
+    --card-subtle: #f8fafc;
+    --fg: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --field: #ffffff;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
     --accent-fg: #ffffff;
-    --accent-soft: #ecedff;
-    --ok: #16a36a;
-    --ok-soft: #ecfdf5;
-    --warn: #d97706;
-    --warn-soft: #fffbeb;
-    --danger: #dc2626;
-    --danger-soft: #fef2f2;
-    --shadow: 0 18px 50px -22px rgba(40, 40, 90, .35);
+    --accent-soft: #eef2ff;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+    --shadow: 0 10px 28px -10px rgba(15, 23, 42, .08);
+    --ring: 0 0 0 3px rgba(79, 70, 229, .22);
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0f19;
+    --bg-subtle: #111827;
+    --card: #131a29;
+    --card-subtle: #182032;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #243047;
+    --border-strong: #334155;
+    --field: #0f1623;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(99, 102, 241, .18);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, .14);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, .14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .14);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .25);
+    --shadow: 0 16px 36px -14px rgba(0, 0, 0, .55);
+    --ring: 0 0 0 3px rgba(99, 102, 241, .32);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e0f17;
-      --bg-grad-a: #14131f;
-      --bg-grad-b: #0c1018;
-      --card: #181a25;
-      --card-subtle: #141620;
-      --fg: #e9eaf2;
-      --muted: #9396a8;
-      --border: #2a2d3c;
-      --field: #11131c;
-      --accent: #7d7dff;
-      --accent-fg: #0e0f17;
-      --accent-soft: #232544;
-      --ok: #3ad48f;
-      --ok-soft: #12281e;
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0f19;
+      --bg-subtle: #111827;
+      --card: #131a29;
+      --card-subtle: #182032;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #243047;
+      --border-strong: #334155;
+      --field: #0f1623;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(99, 102, 241, .18);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, .14);
       --warn: #fbbf24;
-      --warn-soft: #2b220d;
+      --warn-soft: rgba(251, 191, 36, .14);
       --danger: #f87171;
-      --danger-soft: #2e1315;
-      --shadow: 0 22px 60px -28px rgba(0, 0, 0, .8);
+      --danger-soft: rgba(248, 113, 113, .14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .25);
+      --shadow: 0 16px 36px -14px rgba(0, 0, 0, .55);
+      --ring: 0 0 0 3px rgba(99, 102, 241, .32);
     }
   }
   * { box-sizing: border-box; }
@@ -56,63 +90,76 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
       "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
     color: var(--fg);
-    background:
-      radial-gradient(1100px 600px at 85% -10%, var(--bg-grad-b), transparent 60%),
-      radial-gradient(900px 500px at -10% 0%, var(--bg-grad-a), transparent 55%),
-      var(--bg);
+    background: var(--bg);
     -webkit-font-smoothing: antialiased;
     line-height: 1.5;
-    padding: 32px 18px 64px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    padding: 20px 16px 48px;
   }
-  .wrap { width: 100%; max-width: 620px; }
-  header { text-align: center; margin-bottom: 20px; }
-  .logo {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-weight: 700; font-size: 1.55rem; letter-spacing: -.02em;
-  }
-  .logo .dot {
-    width: 30px; height: 30px; border-radius: 9px;
-    background: linear-gradient(135deg, var(--accent), #9a6bff);
-    display: inline-flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 1rem; box-shadow: 0 6px 16px -6px var(--accent);
-  }
-  header p { color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
+  .wrap { width: 100%; max-width: 1140px; margin: 0 auto; }
+  [hidden] { display: none !important; }
+  .hidden { display: none !important; }
+  :focus-visible { outline: none; box-shadow: var(--ring); }
 
-  /* Segmented Control Tabs */
-  .tabs {
+  .topbar {
     display: flex;
-    background: var(--field);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 4px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
     margin-bottom: 20px;
-    gap: 4px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -.02em;
+    color: var(--fg);
+  }
+  .logo-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
   }
   .tab-btn {
-    flex: 1;
     background: transparent;
     border: none;
-    border-radius: 10px;
-    padding: 9px 14px;
+    border-radius: 7px;
+    padding: 7px 14px;
     font: inherit;
     font-weight: 600;
-    font-size: .92rem;
+    font-size: .88rem;
     color: var(--muted);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all .18s ease;
+    gap: 6px;
+    transition: color .15s, background .15s;
+    white-space: nowrap;
   }
   .tab-btn:hover { color: var(--fg); }
   .tab-btn.active {
     background: var(--card);
     color: var(--fg);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    box-shadow: var(--shadow-sm);
   }
   .badge-count {
     display: inline-flex;
@@ -120,173 +167,531 @@
     justify-content: center;
     min-width: 18px;
     height: 18px;
-    padding: 0 6px;
+    padding: 0 5px;
     border-radius: 9px;
-    font-size: .75rem;
+    font-size: .74rem;
     font-weight: 700;
     background: var(--accent-soft);
     color: var(--accent);
   }
   .tab-btn.active .badge-count {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
+  }
+  .theme-toggle {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .theme-btn {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, background .15s;
+  }
+  .theme-btn:hover { color: var(--fg); }
+  .theme-btn.active {
+    background: var(--card);
+    color: var(--fg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (min-width: 920px) {
+    .workspace {
+      grid-template-columns: minmax(0, 1.48fr) minmax(330px, 1fr);
+    }
+    .result-pane {
+      position: sticky;
+      top: 20px;
+    }
   }
 
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 24px;
+    border-radius: 14px;
+    padding: 20px;
     box-shadow: var(--shadow);
   }
-  .hidden { display: none !important; }
-
-  .field { margin-bottom: 18px; }
-  .field-header {
+  .step-section { margin-bottom: 20px; }
+  .step-head {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 7px;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 8px;
   }
-  .field-links {
+  .step-title-wrap {
     display: inline-flex;
-    gap: 12px;
+    align-items: center;
+    gap: 8px;
   }
+  .step-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: .75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-label {
+    font-weight: 700;
+    font-size: .92rem;
+    color: var(--fg);
+    margin: 0;
+  }
+  .opt-tag {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: .8rem;
+  }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-weight: 600; font-size: .86rem; margin-bottom: 6px; color: var(--fg); }
+  label .opt { color: var(--muted); font-weight: 400; font-size: .8rem; }
+  .field-links { display: inline-flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .btn-link {
     background: none;
     border: none;
     padding: 0;
     font: inherit;
     font-size: .82rem;
+    font-weight: 600;
     color: var(--accent);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration: none;
   }
-  .btn-link:hover { opacity: .8; }
-  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 7px; }
-  label .opt { color: var(--muted); font-weight: 400; font-size: .82rem; }
-  textarea, input[type=text], input[type=url], input[type=date], input[type=number], select {
-    width: 100%; font: inherit; color: var(--fg);
+  .btn-link:hover { text-decoration: underline; }
+  .btn-link.muted-link { color: var(--muted); font-weight: 500; }
+  .btn-link.muted-link:hover { color: var(--danger); }
+
+  textarea, input[type=text], input[type=url], input[type=date], input[type=number], input[type=password], select {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    color: var(--fg);
     background: var(--field);
-    border: 1px solid var(--border); border-radius: 11px;
-    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
     transition: border-color .15s, box-shadow .15s;
   }
-  textarea { min-height: 96px; line-height: 1.5; resize: vertical; }
+  textarea { min-height: 92px; line-height: 1.5; resize: vertical; }
   textarea:focus, input:focus, select:focus {
-    outline: none; border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--ring);
   }
-  .hint { color: var(--muted); font-size: .8rem; margin: 6px 2px 0; }
-  .toggles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (max-width: 460px) { .toggles { grid-template-columns: 1fr; } }
-  .toggle {
-    display: flex; align-items: center; gap: 9px;
-    border: 1px solid var(--border); border-radius: 11px;
-    padding: 10px 12px; cursor: pointer; user-select: none;
-    background: var(--field); transition: border-color .15s, background .15s;
+  .hint { color: var(--muted); font-size: .78rem; margin: 5px 0 0; line-height: 1.45; }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .input-row select { width: auto; max-width: 44%; flex: 0 0 auto; }
+  .input-row input { flex: 1; min-width: 0; }
+
+  .target-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
-  .toggle:hover { border-color: var(--accent); }
-  .toggle input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; margin: 0; }
-  .toggle span { font-size: .9rem; }
-  button.go {
-    width: 100%; margin-top: 6px;
-    font: inherit; font-weight: 700; font-size: 1rem;
+  @media (max-width: 1100px) {
+    .target-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .target-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+    background: var(--card-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    cursor: pointer;
+    font: inherit;
+    color: var(--fg);
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .target-card:hover { border-color: var(--border-strong); background: var(--card); }
+  .target-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .target-card-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+  }
+  .target-card-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .target-card.active .target-card-icon { color: var(--accent); }
+  .target-card-title {
+    font-weight: 700;
+    font-size: .84rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .target-card-sub {
+    font-size: .74rem;
+    color: var(--muted);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+
+  .target-context {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--card-subtle);
+    border: 1px solid var(--border);
+  }
+  .ctx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ctx-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .ctx-switch input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    margin: 2px 0 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ctx-switch-title { font-weight: 600; font-size: .86rem; color: var(--fg); display: block; }
+  .ctx-switch-sub { font-size: .78rem; color: var(--muted); font-weight: 400; display: block; }
+  .ctx-interval {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ctx-interval label { margin: 0; font-size: .82rem; white-space: nowrap; }
+  .ctx-interval input { width: 120px; padding: 6px 9px; font-size: .84rem; }
+  .notice-amber {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: .79rem;
+    line-height: 1.45;
+  }
+  .notice-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: .82rem;
+    color: var(--fg);
+  }
+  .btn-inline-accent {
+    background: var(--accent);
     color: var(--accent-fg);
-    background: linear-gradient(135deg, var(--accent), #8a6bff);
-    border: none; border-radius: 12px; padding: 13px;
-    cursor: pointer; transition: transform .08s, filter .15s;
-    box-shadow: 0 12px 26px -12px var(--accent);
+    border: none;
+    border-radius: 7px;
+    padding: 5px 11px;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
   }
-  button.go:hover { filter: brightness(1.05); }
+  .btn-inline-accent:hover { background: var(--accent-hover); }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill-btn {
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .pill-btn:hover { border-color: var(--accent); color: var(--fg); }
+  .pill-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  details.adv-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-subtle);
+    margin-bottom: 16px;
+  }
+  details.adv-box > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    font-size: .88rem;
+  }
+  details.adv-box > summary::-webkit-details-marker { display: none; }
+  .adv-summary-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .adv-caret {
+    display: inline-block;
+    transition: transform .15s;
+    color: var(--muted);
+    font-size: .75rem;
+  }
+  details.adv-box[open] .adv-caret { transform: rotate(90deg); }
+  .adv-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .adv-pill {
+    font-size: .74rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .adv-pill.is-default {
+    background: var(--bg-subtle);
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .adv-body {
+    padding: 4px 14px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .adv-group { margin-top: 14px; }
+  .adv-group-title {
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+
+  .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 520px) { .toggles { grid-template-columns: 1fr; } }
+  .toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 10px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--field);
+    transition: border-color .15s, opacity .15s;
+    margin: 0;
+  }
+  .toggle:hover { border-color: var(--border-strong); }
+  .toggle input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 2px 0 0;
+    flex-shrink: 0;
+  }
+  .toggle-text { min-width: 0; flex: 1; }
+  .toggle-title { display: block; font-size: .84rem; font-weight: 600; color: var(--fg); line-height: 1.3; }
+  .toggle-desc { display: block; font-size: .74rem; color: var(--muted); font-weight: 400; line-height: 1.35; margin-top: 2px; }
+  .inactive-tag {
+    display: none;
+    margin-top: 4px;
+    font-size: .71rem;
+    font-weight: 600;
+    color: var(--warn);
+    background: var(--warn-soft);
+    padding: 1px 6px;
+    border-radius: 5px;
+    width: fit-content;
+  }
+  .is-inactive { opacity: .58; }
+  .is-inactive .inactive-tag { display: inline-block; }
+
+  button.go {
+    width: 100%;
+    font: inherit;
+    font-weight: 700;
+    font-size: .96rem;
+    color: var(--accent-fg);
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background .15s, transform .08s;
+    box-shadow: var(--shadow-sm);
+  }
+  button.go:hover { background: var(--accent-hover); }
   button.go:active { transform: translateY(1px); }
-  .result { margin-top: 22px; display: none; }
-  .result.show { display: block; animation: fade .25s ease; }
-  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  .out-wrap { position: relative; }
-  #output {
-    width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: .82rem; min-height: 86px; word-break: break-all;
-    background: var(--field); color: var(--fg);
+
+  .result-empty h3 {
+    margin: 0 0 12px;
+    font-size: .96rem;
+    font-weight: 700;
   }
-  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: .84rem;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .summary-k { color: var(--muted); flex-shrink: 0; }
+  .summary-v { color: var(--fg); font-weight: 600; text-align: right; word-break: break-word; }
+  .summary-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .privacy-note {
+    margin: 14px 0 0;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  .result { display: none; }
+  .result.show { display: block; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .stale-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: .82rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .stale-notice button {
+    background: var(--warn);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .result-head label { margin: 0; font-size: .92rem; font-weight: 700; }
+  .output-len { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #output {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .8rem;
+    min-height: 88px;
+    word-break: break-all;
+    background: var(--bg-subtle);
+    color: var(--fg);
+  }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .actions a, .actions button {
-    flex: 1; text-align: center; text-decoration: none;
-    font: inherit; font-weight: 600; font-size: .9rem;
-    padding: 10px; border-radius: 10px; cursor: pointer;
-    border: 1px solid var(--border); background: var(--field); color: var(--fg);
+    flex: 1 1 100px;
+    text-align: center;
+    text-decoration: none;
+    font: inherit;
+    font-weight: 600;
+    font-size: .86rem;
+    padding: 9px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--field);
+    color: var(--fg);
     transition: border-color .15s, background .15s;
   }
   .actions a:hover, .actions button:hover { border-color: var(--accent); }
-  #copyBtn.copied { color: var(--ok); border-color: var(--ok); }
+  #copyBtn { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  #copyBtn:hover { background: var(--accent-hover); }
+  #copyBtn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
 
-  /* QR Code Section */
-  .qr-section {
-    margin-top: 14px;
-    display: flex;
-    justify-content: center;
-  }
-  .qr-card {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background: var(--card-subtle);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px 16px;
-    width: 100%;
-  }
-  @media (max-width: 480px) {
-    .qr-card {
-      flex-direction: column;
-      text-align: center;
-      gap: 10px;
-      padding: 14px;
-    }
-  }
-  .qr-code-wrapper {
-    background: #ffffff;
-    padding: 8px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
-    flex-shrink: 0;
-  }
-  .qr-code-wrapper svg {
-    display: block;
-    width: 120px;
-    height: 120px;
-  }
-  .qr-meta {
-    flex: 1;
-    min-width: 0;
-  }
-  .qr-title {
-    font-size: .92rem;
-    font-weight: 700;
-    color: var(--fg);
-    margin-bottom: 4px;
-  }
-  .qr-desc {
-    font-size: .82rem;
-    color: var(--muted);
-    line-height: 1.5;
-  }
-  .qr-error {
-    font-size: .78rem;
-    color: var(--warn);
-    text-align: center;
-    width: 120px;
-    padding: 8px 4px;
-    line-height: 1.4;
-  }
   .shortlink-panel {
     margin-top: 14px;
-    padding: 14px;
-    border-radius: 14px;
+    padding: 12px;
+    border-radius: 10px;
     background: var(--card-subtle);
     border: 1px solid var(--border);
   }
@@ -296,59 +701,70 @@
     gap: 8px;
     align-items: center;
   }
-  .shortlink-row input[type=text],
-  .shortlink-row input[type=password] {
-    flex: 1 1 160px;
-    min-width: 130px;
-    padding: 8px 10px;
-    font-size: .86rem;
-  }
-  .shortlink-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-  }
+  .shortlink-row input { flex: 1 1 200px; min-width: 140px; padding: 8px 10px; font-size: .84rem; }
+  .shortlink-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .shortlink-actions button {
-    flex: 1 1 140px;
+    flex: 1 1 130px;
     justify-content: center;
-    padding: 9px 12px;
-    border-radius: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
     font: inherit;
-    font-size: .88rem;
+    font-size: .84rem;
     font-weight: 600;
     cursor: pointer;
   }
-  .shortlink-status {
-    margin-top: 8px;
-    font-size: .82rem;
-    min-height: 1.2em;
-  }
-  .shortlink-note {
-    margin-top: 8px;
-    font-size: .78rem;
-    color: var(--muted);
-    line-height: 1.45;
-  }
+  .shortlink-status { margin-top: 8px; font-size: .8rem; min-height: 1.2em; }
   .shortlink-status.ok { color: var(--ok); }
   .shortlink-status.err { color: var(--danger); }
+  .shortlink-note { margin-top: 6px; font-size: .76rem; color: var(--muted); line-height: 1.45; }
 
-  /* --- Pane: My Subscriptions Management --- */
+  .qr-section { margin-top: 14px; }
+  .qr-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  @media (max-width: 480px) {
+    .qr-card { flex-direction: column; text-align: center; }
+  }
+  .qr-code-wrapper {
+    background: #ffffff;
+    padding: 6px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .qr-code-wrapper svg { display: block; width: 112px; height: 112px; }
+  .qr-meta { flex: 1; min-width: 0; }
+  .qr-title { font-size: .88rem; font-weight: 700; color: var(--fg); margin-bottom: 4px; }
+  .qr-desc { font-size: .78rem; color: var(--muted); line-height: 1.45; }
+  .qr-error {
+    font-size: .76rem;
+    color: var(--warn);
+    text-align: center;
+    width: 112px;
+    padding: 8px 4px;
+    line-height: 1.4;
+  }
+
   .sub-top-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
   }
-  .sub-stats {
-    font-size: .86rem;
-    color: var(--muted);
-    line-height: 1.4;
-  }
+  .sub-stats { font-size: .88rem; color: var(--muted); line-height: 1.4; }
   .sub-stats strong { color: var(--fg); }
   .sub-stats .cost-badge {
     display: inline-block;
@@ -360,88 +776,89 @@
     margin-left: 6px;
     font-size: .8rem;
   }
-  .sub-btn-group {
-    display: flex;
-    gap: 8px;
-  }
+  .sub-btn-group { display: flex; gap: 8px; }
   .btn-sub-primary {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     border: none;
-    border-radius: 9px;
+    border-radius: 8px;
     padding: 8px 14px;
     font: inherit;
-    font-size: .86rem;
+    font-size: .84rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    transition: filter .15s;
+    transition: background .15s;
   }
-  .btn-sub-primary:hover { filter: brightness(1.1); }
+  .btn-sub-primary:hover { background: var(--accent-hover); }
   .btn-sub-secondary {
     background: var(--field);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: 8px;
     padding: 8px 12px;
     font: inherit;
-    font-size: .86rem;
+    font-size: .84rem;
     font-weight: 600;
     cursor: pointer;
     transition: border-color .15s;
   }
   .btn-sub-secondary:hover { border-color: var(--accent); }
 
-  /* Empty state */
   .empty-state {
     text-align: center;
-    padding: 42px 18px;
+    padding: 40px 16px;
     color: var(--muted);
   }
-  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; opacity: .8; }
-  .empty-state p { margin: 0 0 16px; font-size: .9rem; line-height: 1.6; }
+  .empty-state .icon { font-size: 2.2rem; margin-bottom: 10px; opacity: .85; }
+  .empty-state p { margin: 0 0 16px; font-size: .88rem; line-height: 1.6; }
 
-  /* Subscriptions List & Cards */
   .sub-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 12px;
+  }
+  @media (min-width: 768px) {
+    .sub-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .sub-card {
     background: var(--card-subtle);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 16px;
-    transition: border-color .15s, box-shadow .15s;
-    position: relative;
+    border-radius: 12px;
+    padding: 14px;
+    transition: border-color .15s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
   .sub-card:hover { border-color: var(--accent); }
   .sub-card-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 10px;
   }
   .sub-card-title-wrap {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     flex: 1;
     min-width: 0;
   }
   .sub-card-check {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     accent-color: var(--accent);
     cursor: pointer;
     margin: 0;
+    flex-shrink: 0;
   }
   .sub-card-title {
     font-weight: 700;
-    font-size: .98rem;
+    font-size: .94rem;
     color: var(--fg);
     white-space: nowrap;
     overflow: hidden;
@@ -450,21 +867,19 @@
   .sub-status-badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 6px;
-    font-size: .75rem;
+    font-size: .74rem;
     font-weight: 600;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .badge-ok { background: var(--ok-soft); color: var(--ok); }
   .badge-warn { background: var(--warn-soft); color: var(--warn); }
   .badge-danger { background: var(--danger-soft); color: var(--danger); }
   .badge-gray { background: var(--field); color: var(--muted); border: 1px solid var(--border); }
 
-  .sub-card-actions {
-    display: flex;
-    gap: 6px;
-  }
+  .sub-card-actions { display: flex; gap: 4px; flex-shrink: 0; }
   .btn-card-action {
     background: transparent;
     border: 1px solid transparent;
@@ -476,75 +891,55 @@
     cursor: pointer;
     transition: all .15s;
   }
-  .btn-card-action:hover {
-    color: var(--fg);
-    border-color: var(--border);
-    background: var(--card);
-  }
-  .btn-card-action.del:hover {
-    color: var(--danger);
-    border-color: var(--danger-soft);
-    background: var(--danger-soft);
-  }
+  .btn-card-action:hover { color: var(--fg); border-color: var(--border); background: var(--card); }
+  .btn-card-action.del:hover { color: var(--danger); border-color: var(--danger-soft); background: var(--danger-soft); }
 
   .sub-meta-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 14px;
-    font-size: .82rem;
+    gap: 6px 12px;
+    font-size: .8rem;
     margin-bottom: 10px;
   }
-  .meta-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--fg);
-  }
+  .meta-item { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); }
   .meta-item .meta-k { color: var(--muted); }
-  .meta-link {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
-  }
+  .meta-link { color: var(--accent); text-decoration: none; font-weight: 600; }
   .meta-link:hover { text-decoration: underline; }
   .sub-notes {
     font-size: .78rem;
     color: var(--muted);
     background: var(--field);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 6px 10px;
+    padding: 6px 9px;
     margin-bottom: 10px;
     line-height: 1.4;
   }
-
   .sub-card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding-top: 9px;
     border-top: 1px dashed var(--border);
   }
   .sub-url-box {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: .75rem;
+    font-size: .74rem;
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 1;
   }
-  .sub-url-actions {
-    display: flex;
-    gap: 6px;
-  }
+  .sub-url-actions { display: flex; gap: 6px; flex-shrink: 0; }
   .btn-mini {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 3px 8px;
     font: inherit;
-    font-size: .75rem;
+    font-size: .74rem;
     font-weight: 600;
     color: var(--fg);
     cursor: pointer;
@@ -554,37 +949,32 @@
   .btn-mini:hover { border-color: var(--accent); }
   .btn-mini.copied { color: var(--ok); border-color: var(--ok); }
 
-  /* Batch action sticky bar in Manage Tab */
   .batch-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     background: var(--card);
     border: 1px solid var(--accent);
-    border-radius: 12px;
-    padding: 10px 16px;
+    border-radius: 10px;
+    padding: 10px 14px;
     margin-top: 16px;
-    box-shadow: 0 4px 18px rgba(91, 91, 240, .15);
+    box-shadow: var(--shadow-sm);
   }
-  .batch-bar span {
-    font-weight: 600;
-    font-size: .88rem;
-  }
+  .batch-bar span { font-weight: 600; font-size: .86rem; }
 
-  /* --- Modal / Dialog --- */
   dialog {
     border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 14px;
     background: var(--card);
     color: var(--fg);
-    padding: 24px;
+    padding: 22px;
     box-shadow: var(--shadow);
     max-width: 520px;
     width: 92vw;
     margin: auto;
   }
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, .5);
     backdrop-filter: blur(3px);
   }
   @keyframes dialog-shake {
@@ -592,75 +982,54 @@
     20%, 60% { transform: translateX(-6px); }
     40%, 80% { transform: translateX(6px); }
   }
-  dialog.dialog-shake {
-    animation: dialog-shake 0.3s ease-in-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    dialog.dialog-shake {
-      animation: none;
-    }
-  }
+  dialog.dialog-shake { animation: dialog-shake .3s ease-in-out; }
   .dialog-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
-  .dialog-header h3 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-  }
+  .dialog-header h3 { margin: 0; font-size: 1.08rem; font-weight: 700; }
   .btn-close-dialog {
     background: transparent;
     border: none;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     line-height: 1;
     color: var(--muted);
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 6px;
   }
-  .btn-close-dialog:hover { color: var(--fg); background: var(--field); }
+  .btn-close-dialog:hover { color: var(--fg); background: var(--bg-subtle); }
   .dialog-form-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
+    margin-bottom: 14px;
   }
+  .dialog-form-grid .field { margin-bottom: 0; }
   @media (max-width: 480px) { .dialog-form-grid { grid-template-columns: 1fr; } }
-  .col-span-2 { grid-column: span 2; }
-  @media (max-width: 480px) { .col-span-2 { grid-column: span 1; } }
-
   .dialog-actions {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 20px;
+    margin-top: 18px;
   }
   .dialog-actions button {
-    border-radius: 10px;
-    padding: 9px 18px;
+    border-radius: 8px;
+    padding: 8px 16px;
     font: inherit;
     font-weight: 600;
-    font-size: .9rem;
+    font-size: .88rem;
     cursor: pointer;
   }
-  .btn-cancel {
-    background: var(--field);
-    border: 1px solid var(--border);
-    color: var(--fg);
-  }
-  .btn-confirm {
-    background: var(--accent);
-    border: none;
-    color: #fff;
-  }
+  .btn-cancel { background: var(--field); border: 1px solid var(--border); color: var(--fg); }
+  .btn-confirm { background: var(--accent); border: none; color: var(--accent-fg); }
 
-  /* In-Dialog Confirmation Overlay */
   .dialog-confirm-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.65);
+    background: rgba(0, 0, 0, .65);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -668,273 +1037,462 @@
     z-index: 10000;
     padding: 20px;
   }
-  .dialog-confirm-backdrop.hidden {
-    display: none;
-  }
+  .dialog-confirm-backdrop.hidden { display: none; }
   .dialog-confirm-card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 380px;
+    border-radius: 14px;
+    padding: 22px;
+    max-width: 360px;
     width: 100%;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow);
     text-align: center;
     color: var(--fg);
-    animation: dialog-pop 0.18s ease-out;
+    animation: dialog-pop .18s ease-out;
   }
   @keyframes dialog-pop {
-    from { opacity: 0; transform: scale(0.92); }
+    from { opacity: 0; transform: scale(.94); }
     to { opacity: 1; transform: scale(1); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .dialog-confirm-card { animation: none; }
-  }
-  .dialog-confirm-icon {
-    font-size: 2rem;
-    line-height: 1;
-    margin-bottom: 12px;
-  }
-  .dialog-confirm-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--fg);
-    margin-bottom: 8px;
-  }
-  .dialog-confirm-desc {
-    font-size: .92rem;
-    color: var(--muted);
-    line-height: 1.5;
-    margin-bottom: 22px;
-  }
-  .dialog-confirm-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-  }
+  .dialog-confirm-icon { font-size: 1.8rem; line-height: 1; margin-bottom: 10px; }
+  .dialog-confirm-title { font-size: 1.06rem; font-weight: 700; color: var(--fg); margin-bottom: 6px; }
+  .dialog-confirm-desc { font-size: .88rem; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
+  .dialog-confirm-actions { display: flex; gap: 10px; justify-content: center; }
   .dialog-confirm-actions button {
     flex: 1;
-    padding: 10px 16px;
-    border-radius: 10px;
+    padding: 9px 14px;
+    border-radius: 8px;
     font: inherit;
     font-weight: 600;
-    font-size: .9rem;
+    font-size: .88rem;
     cursor: pointer;
   }
-  .btn-confirm-cancel {
-    background: var(--field);
-    border: 1px solid var(--border);
-    color: var(--fg);
-  }
-  .btn-confirm-cancel:hover {
-    background: var(--border);
-  }
-  .btn-confirm-leave {
-    background: var(--danger);
-    border: none;
-    color: #fff;
-  }
-  .btn-confirm-leave:hover {
-    filter: brightness(1.1);
-  }
+  .btn-confirm-cancel { background: var(--field); border: 1px solid var(--border); color: var(--fg); }
+  .btn-confirm-cancel:hover { background: var(--bg-subtle); }
+  .btn-confirm-leave { background: var(--danger); border: none; color: #fff; }
 
-  /* Toast Notification */
   .toast {
     position: fixed;
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%) translateY(20px);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
     background: var(--fg);
     color: var(--card);
     padding: 8px 18px;
-    border-radius: 30px;
-    font-size: .86rem;
+    border-radius: 999px;
+    font-size: .84rem;
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
     transition: all .2s ease;
     z-index: 9999;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+    box-shadow: var(--shadow);
   }
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   footer {
-    text-align: center; color: var(--muted); font-size: .82rem;
-    margin-top: 26px; line-height: 1.8;
+    text-align: center;
+    color: var(--muted);
+    font-size: .8rem;
+    margin-top: 28px;
+    line-height: 1.8;
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
-  footer .sep { opacity: .4; margin: 0 8px; }
+  footer .sep { opacity: .45; margin: 0 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo"><span class="dot">↻</span>subconverter-ng</div>
-    <p>订阅链接转换与集中管理，一键生成多端客户端配置</p>
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+      </span>
+      <span>subconverter-ng</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab-btn active" id="tabBtnConvert" aria-selected="true" aria-controls="paneConvert">订阅转换</button>
+      <button type="button" role="tab" class="tab-btn" id="tabBtnManage" aria-selected="false" aria-controls="paneManage">我的订阅 <span class="badge-count" id="subCountBadge">0</span></button>
+    </div>
+
+    <div class="theme-toggle" id="themeToggle" role="radiogroup" aria-label="界面主题">
+      <button type="button" class="theme-btn" role="radio" aria-checked="false" data-theme-val="light">浅色</button>
+      <button type="button" class="theme-btn" role="radio" aria-checked="false" data-theme-val="dark">深色</button>
+      <button type="button" class="theme-btn active" role="radio" aria-checked="true" data-theme-val="system">自动</button>
+    </div>
   </header>
 
-  <!-- Segmented Control Tabs -->
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" class="tab-btn active" id="tabBtnConvert" aria-selected="true" aria-controls="paneConvert">⚡ 订阅转换</button>
-    <button type="button" role="tab" class="tab-btn" id="tabBtnManage" aria-selected="false" aria-controls="paneManage">📋 我的订阅 <span class="badge-count" id="subCountBadge">0</span></button>
-  </div>
-
-  <div class="card">
-    <!-- PANE 1: Subscription Converter -->
+  <main>
     <div id="paneConvert">
-      <form id="form" onsubmit="return false;">
-        <div class="field">
-          <div class="field-header">
-            <label for="urls" style="margin:0">订阅链接 <span class="opt">每行一个，多个会自动合并</span></label>
-            <div class="field-links">
-              <button type="button" class="btn-link" id="importFromSubsBtn">从订阅库导入</button>
-              <button type="button" class="btn-link" id="saveUrlsToSubBtn">存入订阅库</button>
+      <div class="workspace">
+        <form id="form" class="card" onsubmit="return false;">
+          <div class="step-section">
+            <div class="step-head">
+              <div class="step-title-wrap">
+                <span class="step-num">1</span>
+                <label class="step-label" for="urls">订阅链接 <span class="opt-tag">每行一个，支持节点链接</span></label>
+              </div>
+              <div class="field-links">
+                <button type="button" class="btn-link" id="importFromSubsBtn">从订阅库导入</button>
+                <button type="button" class="btn-link" id="saveUrlsToSubBtn">存入订阅库</button>
+                <button type="button" class="btn-link muted-link" id="clearUrlsBtn">清空</button>
+              </div>
             </div>
-          </div>
-          <textarea id="urls" placeholder="https://your-airport.com/api/v1/client/subscribe?token=xxx&#10;https://another.com/sub&#10;vless://uuid@example.com:443?type=tcp#节点链接也可直接粘贴"></textarea>
-        </div>
-
-        <div class="field">
-          <label for="config">外部配置 config <span class="opt">可选 · 留空用服务端默认</span></label>
-          <div style="display:flex; gap:12px; align-items:center;">
-            <select id="configPreset" hidden aria-label="外部配置预设" style="width:auto; max-width:45%; flex:0 0 auto;">
-              <option value="">规则预设…</option>
-            </select>
-            <input type="text" id="config" placeholder="https://raw.githubusercontent.com/.../config.ini" style="flex:1; min-width:0;">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="ua">订阅 UA ua <span class="opt">可选 · 从预设下拉选择后自动回填，也可手动输入</span></label>
-          <div style="display:flex; gap:12px; align-items:center;">
-            <select id="uaPreset" style="width:auto; flex:0 0 auto;">
-              <option value="">UA 预设…</option>
-              <option value="clash.meta">clash.meta</option>
-              <option value="v2ray">v2ray</option>
-              <option value="singbox">singbox</option>
-              <option value="surge">surge</option>
-              <option value="shadowrocket">shadowrocket</option>
-              <option value="quanx">quanx</option>
-              <option value="loon">loon</option>
-            </select>
-            <input type="text" id="ua" placeholder="clash.meta/1.18.0 mihomo/1.18.0" style="flex:1;">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="target">目标 target</label>
-          <select id="target">
-            <option value="clash">clash (Clash.Meta / mihomo / Shadowrocket 推荐)</option>
-            <option value="singbox">sing-box</option>
-            <option value="surge">surge</option>
-            <option value="shadowrocket">shadowrocket (Surge 风格配置)</option>
-            <option value="quanx">Quantumult X</option>
-            <option value="loon">Loon</option>
-            <option value="v2ray">v2ray / mixed (base64)</option>
-            <option value="ssd">SSD (仅 Shadowsocks)</option>
-          </select>
-          <p class="hint">Shadowrocket（小火箭）首页添加订阅请选 <strong>clash</strong> 格式。若选 shadowrocket 需在客户端底部「配置」页导入。</p>
-        </div>
-
-        <div class="field">
-          <label for="targetVersion">目标版本（可选） <span class="opt">如 1.3.xx / 1.13.11，拼入 target；当前仅 singbox 消费</span></label>
-          <input type="text" id="targetVersion" placeholder="1.13.11">
-        </div>
-
-        <div class="field">
-          <label for="provider">Provider 模式 <span class="opt">可选 · 仅 target=clash：订阅变为 mihomo proxy-providers，客户端自行拉取与更新节点；emoji/改名/fdn 不作用于 provider 载荷</span></label>
-          <div style="display:flex; gap:12px; align-items:center;">
-            <label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="provider" style="width:auto;"> 启用 proxy-provider 输出</label>
-            <label style="display:flex; gap:6px; align-items:center; margin:0;">Provider 更新间隔(秒) <input type="text" id="provider_interval" placeholder="86400" style="width:110px;"></label>
-          </div>
-          <p class="hint" id="providerHint" hidden>provider 模式下节点由客户端直接向机场拉取：emoji、改名、fdn、去重都不生效，且只有 mihomo（Clash.Meta）内核能读这份配置。</p>
-        </div>
-
-        <div class="field">
-          <label for="include">节点白名单 include <span class="opt">可选 · 正则匹配节点名，仅保留命中的；覆盖外部配置的 include_remarks</span></label>
-          <input type="text" id="include" placeholder="(?i)(港|HK)">
-        </div>
-
-        <div class="field">
-          <label for="exclude">节点黑名单 exclude <span class="opt">可选 · 正则匹配节点名，剔除命中的；覆盖外部配置的 exclude_remarks</span></label>
-          <input type="text" id="exclude" placeholder="(?i)(弃用)|(更新)|(到期)|(流量)|(套餐)|(官网)">
-        </div>
-
-        <div class="field">
-          <label>选项</label>
-          <div class="toggles">
-            <label class="toggle"><input type="checkbox" id="sort"><span>节点排序</span></label>
-            <label class="toggle"><input type="checkbox" id="dedup"><span>节点去重</span></label>
-            <label class="toggle"><input type="checkbox" id="udp"><span>强制 UDP</span></label>
-            <label class="toggle"><input type="checkbox" id="tfo"><span>TCP Fast Open</span></label>
-            <label class="toggle"><input type="checkbox" id="scv"><span>跳过证书校验</span></label>
-            <label class="toggle"><input type="checkbox" id="fdn"><span>过滤不兼容节点</span></label>
-            <label class="toggle"><input type="checkbox" id="append_type"><span>节点名加类型</span></label>
-            <label class="toggle"><input type="checkbox" id="tailscale"><span>Tailscale 直连</span></label>
-            <label class="toggle"><input type="checkbox" id="emoji" checked><span>允许 emoji</span></label>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="proxy">上游代理 proxy <span class="opt">可选 · 本次请求覆盖全局</span></label>
-          <input type="text" id="proxy" placeholder="如 socks5://proxy.example.com:1080">
-          <p class="hint">由服务端发起连接。若部署在远程服务器，代理需公网可访问（不能填客户端本机的 127.0.0.1）。</p>
-        </div>
-
-        <div class="field">
-          <label for="exclude_protocol">排除协议 exclude_protocol <span class="opt">可选 · 逗号分隔，如 hy2, tuic</span></label>
-          <input type="text" id="exclude_protocol" placeholder="hysteria2, tuic">
-        </div>
-
-        <button type="submit" class="go" id="genBtn">生成订阅链接</button>
-      </form>
-
-      <div class="result" id="result">
-        <div class="field" style="margin:0">
-          <label id="outputLabel">生成的订阅链接</label>
-          <div class="out-wrap">
-            <textarea id="output" readonly></textarea>
-          </div>
-          <div class="actions">
-            <button type="button" id="copyBtn">复制</button>
-            <a id="openLink" href="#" target="_blank" rel="noopener">打开 / 预览</a>
-            <button type="button" id="shortToggleBtn" hidden>查看原长链</button>
+            <textarea id="urls" placeholder="https://your-airport.com/api/v1/client/subscribe?token=xxx&#10;https://another.com/sub&#10;vless://uuid@example.com:443?type=tcp#节点链接也可直接粘贴"></textarea>
           </div>
 
-          <div class="shortlink-panel" id="shortlinkBox" hidden>
-            <div class="shortlink-row">
-              <input type="text" id="shortKey" placeholder="自定义别名（可选，如 home-clash）" autocomplete="off" hidden>
-              <input type="password" id="shortToken" placeholder="API Token（仅存当前会话）" autocomplete="off" hidden>
+          <div class="step-section">
+            <div class="step-head">
+              <div class="step-title-wrap">
+                <span class="step-num">2</span>
+                <span class="step-label">目标客户端</span>
+              </div>
             </div>
-            <div class="shortlink-actions">
-              <button type="button" class="btn-sub-primary" id="shortCreateBtn">生成短链接</button>
-              <button type="button" class="btn-sub-secondary" id="shortUpdateBtn" hidden>覆盖更新已有别名</button>
+            <input type="hidden" id="target" value="clash">
+            <div class="target-grid" id="targetGroup" role="radiogroup" aria-label="目标客户端">
+              <button type="button" class="target-card active" role="radio" aria-checked="true" data-target="clash">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <span class="target-card-title">Clash / mihomo</span>
+                </span>
+                <span class="target-card-sub">推荐 · 小火箭订阅</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="singbox">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                  <span class="target-card-title">sing-box</span>
+                </span>
+                <span class="target-card-sub">JSON 配置</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="surge">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span class="target-card-title">Surge</span>
+                </span>
+                <span class="target-card-sub">iOS / macOS</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="shadowrocket">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+                  <span class="target-card-title">Shadowrocket</span>
+                </span>
+                <span class="target-card-sub">配置页模式</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="quanx">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m14.5 14.5 4 4"/></svg>
+                  <span class="target-card-title">Quantumult X</span>
+                </span>
+                <span class="target-card-sub">圈 X 资源</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="loon">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 3.87 7 10 7 10s7-6.13 7-10a7 7 0 0 0-7-7z"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span class="target-card-title">Loon</span>
+                </span>
+                <span class="target-card-sub">iOS 配置</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="v2ray">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <span class="target-card-title">V2Ray / 通用</span>
+                </span>
+                <span class="target-card-sub">Base64 节点</span>
+              </button>
+              <button type="button" class="target-card" role="radio" aria-checked="false" data-target="ssd">
+                <span class="target-card-top">
+                  <svg class="target-card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="14" x2="13" y2="14"/></svg>
+                  <span class="target-card-title">SSD</span>
+                </span>
+                <span class="target-card-sub">仅 Shadowsocks</span>
+              </button>
             </div>
-            <div class="shortlink-status" id="shortStatus"></div>
-            <div class="shortlink-note">生成短链接会将当前转换参数保存在服务端；不使用短链接时数据仅留在浏览器本地。</div>
-          </div>
 
-          <div class="qr-section">
-            <div class="qr-card">
-              <div class="qr-code-wrapper" id="qrBox" title="手机扫码导入"></div>
-              <div class="qr-meta">
-                <div class="qr-title">📱 手机客户端扫码导入</div>
-                <div class="qr-desc" id="qrDesc">支持 Shadowrocket、Clash、Sing-box、Loon、Quantumult X 等直接扫码识别订阅链接</div>
+            <div class="target-context" id="targetContext">
+              <div id="ctxClash">
+                <div class="ctx-row">
+                  <label class="ctx-switch" for="provider">
+                    <input type="checkbox" id="provider">
+                    <span>
+                      <span class="ctx-switch-title">Provider 托管模式</span>
+                      <span class="ctx-switch-sub">客户端直接向机场拉取节点</span>
+                    </span>
+                  </label>
+                </div>
+                <div class="ctx-interval" id="providerIntervalWrap" hidden>
+                  <label for="provider_interval">更新间隔（秒）</label>
+                  <input type="text" id="provider_interval" placeholder="86400">
+                </div>
+                <div class="notice-amber" id="providerHint" hidden>仅 mihomo（Clash.Meta）内核支持；emoji、改名、fdn、去重与协议排除不作用于托管节点。</div>
+              </div>
+
+              <div id="ctxSingbox" hidden>
+                <div class="ctx-row" style="margin-bottom:8px;">
+                  <span style="font-size:.82rem; font-weight:600;">内核版本</span>
+                  <div class="pill-row" id="singboxVerPills">
+                    <button type="button" class="pill-btn active" data-ver="">最新 1.14+</button>
+                    <button type="button" class="pill-btn" data-ver="1.12">1.12</button>
+                    <button type="button" class="pill-btn" data-ver="1.11">1.11（旧版）</button>
+                  </div>
+                </div>
+                <input type="text" id="targetVersion" placeholder="自定义版本，如 1.13.11">
+              </div>
+
+              <div id="ctxShadowrocket" hidden>
+                <div class="notice-banner">
+                  <span>首页「添加订阅」推荐选 Clash 格式；此格式需在小火箭底部「配置」页导入。</span>
+                  <button type="button" class="btn-inline-accent" id="switchToClashBtn">改选 Clash</button>
+                </div>
+              </div>
+
+              <div id="ctxNodeOnly" hidden>
+                <div class="notice-banner">
+                  <span style="color:var(--muted);">此格式仅输出节点列表，不包含分流规则。</span>
+                  <button type="button" class="btn-link" id="toggleNodeOnlyRulesBtn">使用外部改名配置</button>
+                </div>
               </div>
             </div>
           </div>
 
-          <p class="hint">把上面的链接粘贴到客户端配置 URL，或使用手机客户端扫码快速导入。<br>Shadowrocket 首页添加订阅推荐选 <code>clash</code> 格式；若生成 <code>shadowrocket</code> 配置请在客户端底部「配置」页添加。</p>
-        </div>
+          <div class="step-section" id="rulesField">
+            <div class="step-head">
+              <div class="step-title-wrap">
+                <span class="step-num">3</span>
+                <label class="step-label" for="config">分流规则 <span class="opt-tag">留空用服务端默认</span></label>
+              </div>
+            </div>
+            <div class="input-row">
+              <select id="configPreset" hidden aria-label="外部配置预设">
+                <option value="">规则预设…</option>
+              </select>
+              <input type="text" id="config" placeholder="https://.../config.ini">
+            </div>
+          </div>
+
+          <details class="adv-box" id="advancedBox">
+            <summary>
+              <span class="adv-summary-left">
+                <span class="adv-caret">▶</span>
+                <span>高级设置</span>
+                <span class="adv-summary" id="advancedSummary"></span>
+              </span>
+              <button type="button" class="btn-link muted-link" id="resetAdvancedBtn" hidden>恢复默认</button>
+            </summary>
+            <div class="adv-body">
+              <div class="adv-group">
+                <h4 class="adv-group-title">节点筛选</h4>
+                <div class="field">
+                  <label for="include">保留节点</label>
+                  <input type="text" id="include" placeholder="正则，如 (?i)(港|HK)">
+                </div>
+                <div class="field">
+                  <div class="step-head" style="margin-bottom:6px;">
+                    <label for="exclude" style="margin:0;">排除节点</label>
+                    <button type="button" class="btn-link" id="fillCommonExcludeBtn">填入常用过滤</button>
+                  </div>
+                  <input type="text" id="exclude" placeholder="正则，如 (?i)(到期|流量|官网)">
+                </div>
+                <div class="field" id="excludeProtocolWrap">
+                  <label for="exclude_protocol">排除协议</label>
+                  <input type="text" id="exclude_protocol" placeholder="逗号分隔，如 hysteria2, tuic">
+                  <div class="pill-row" id="excludeProtoPills" style="margin-top:8px;">
+                    <button type="button" class="pill-btn" data-proto="hysteria2">hysteria2</button>
+                    <button type="button" class="pill-btn" data-proto="tuic">tuic</button>
+                    <button type="button" class="pill-btn" data-proto="anytls">anytls</button>
+                    <button type="button" class="pill-btn" data-proto="wireguard">wireguard</button>
+                    <button type="button" class="pill-btn" data-proto="ssr">ssr</button>
+                  </div>
+                  <span class="inactive-tag">Provider 下不生效</span>
+                </div>
+              </div>
+
+              <div class="adv-group">
+                <h4 class="adv-group-title">节点与连接选项</h4>
+                <div class="toggles">
+                  <label class="toggle" data-opt="emoji">
+                    <input type="checkbox" id="emoji" checked>
+                    <span class="toggle-text">
+                      <span class="toggle-title">自动国旗 Emoji</span>
+                      <span class="toggle-desc">按地区补全旗帜</span>
+                      <span class="inactive-tag">Provider 下不生效</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="dedup">
+                    <input type="checkbox" id="dedup">
+                    <span class="toggle-text">
+                      <span class="toggle-title">节点去重</span>
+                      <span class="toggle-desc">移除完全相同的重复节点</span>
+                      <span class="inactive-tag">Provider 下不生效</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="sort">
+                    <input type="checkbox" id="sort">
+                    <span class="toggle-text">
+                      <span class="toggle-title">节点排序</span>
+                      <span class="toggle-desc">按节点名称升序排列</span>
+                      <span class="inactive-tag">Provider 下不生效</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="fdn">
+                    <input type="checkbox" id="fdn">
+                    <span class="toggle-text">
+                      <span class="toggle-title">过滤不兼容</span>
+                      <span class="toggle-desc">剔除客户端不支持的旧协议</span>
+                      <span class="inactive-tag">Provider 下不生效</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="scv">
+                    <input type="checkbox" id="scv">
+                    <span class="toggle-text">
+                      <span class="toggle-title">跳过证书校验</span>
+                      <span class="toggle-desc">允许自签或异常证书</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="udp">
+                    <input type="checkbox" id="udp">
+                    <span class="toggle-text">
+                      <span class="toggle-title">强制开启 UDP</span>
+                      <span class="toggle-desc">启用节点 UDP 转发</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="tfo">
+                    <input type="checkbox" id="tfo">
+                    <span class="toggle-text">
+                      <span class="toggle-title">TCP Fast Open</span>
+                      <span class="toggle-desc">降低首次连接延迟</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="append_type">
+                    <input type="checkbox" id="append_type">
+                    <span class="toggle-text">
+                      <span class="toggle-title">节点名加协议</span>
+                      <span class="toggle-desc">名称前加 [SS]、[VLESS]</span>
+                      <span class="inactive-tag">Provider 下不生效</span>
+                    </span>
+                  </label>
+                  <label class="toggle" data-opt="tailscale">
+                    <input type="checkbox" id="tailscale">
+                    <span class="toggle-text">
+                      <span class="toggle-title">Tailscale 直连</span>
+                      <span class="toggle-desc">内网段 100.64.0.0/10 直连</span>
+                      <span class="inactive-tag">无规则不生效</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="adv-group">
+                <h4 class="adv-group-title">网络抓取</h4>
+                <div class="field">
+                  <label for="ua">抓取 UA</label>
+                  <div class="input-row">
+                    <select id="uaPreset" aria-label="UA 预设">
+                      <option value="">UA 预设…</option>
+                      <option value="clash.meta">clash.meta</option>
+                      <option value="v2ray">v2ray</option>
+                      <option value="singbox">singbox</option>
+                      <option value="surge">surge</option>
+                      <option value="shadowrocket">shadowrocket</option>
+                      <option value="quanx">quanx</option>
+                      <option value="loon">loon</option>
+                    </select>
+                    <input type="text" id="ua" placeholder="clash.meta/1.18.0 mihomo/1.18.0">
+                  </div>
+                  <p class="hint">仅当机场按客户端 UA 返回不同节点时填写</p>
+                </div>
+                <div class="field">
+                  <label for="proxy">上游代理</label>
+                  <input type="text" id="proxy" placeholder="socks5://proxy.example.com:1080">
+                  <p class="hint">由服务端发起连接；远程部署时需公网可访问，勿填 127.0.0.1</p>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <button type="submit" class="go" id="genBtn">生成订阅链接</button>
+        </form>
+
+        <aside class="result-pane">
+          <div id="resultEmpty" class="card result-empty">
+            <h3>配置预览</h3>
+            <div class="summary-list">
+              <div class="summary-row">
+                <span class="summary-k">订阅源</span>
+                <span class="summary-v" id="summarySubs">0 个链接</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-k">目标客户端</span>
+                <span class="summary-v" id="summaryTarget">Clash / mihomo</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-k">分流规则</span>
+                <span class="summary-v" id="summaryRules">服务端默认</span>
+              </div>
+              <div class="summary-row" style="border-bottom:none; padding-bottom:0;">
+                <span class="summary-k">已启用项</span>
+                <div class="summary-opts" id="summaryOpts"></div>
+              </div>
+            </div>
+            <p class="privacy-note">表单配置与订阅库仅保存在浏览器本地</p>
+          </div>
+
+          <div class="card result" id="result">
+            <div class="stale-notice" id="staleNotice" hidden>
+              <span>配置已修改，当前链接尚未更新</span>
+              <button type="button" id="refreshGenBtn">立即更新</button>
+            </div>
+            <div class="result-head">
+              <label id="outputLabel" for="output">生成的订阅链接</label>
+              <span class="output-len" id="outputLen">0 字符</span>
+            </div>
+            <textarea id="output" readonly></textarea>
+            <div class="actions">
+              <button type="button" id="copyBtn">复制链接</button>
+              <a id="openLink" href="#" target="_blank" rel="noopener">打开预览</a>
+              <button type="button" id="shortToggleBtn" hidden>查看原长链</button>
+            </div>
+
+            <div class="shortlink-panel" id="shortlinkBox" hidden>
+              <div class="shortlink-row">
+                <input type="text" id="shortKey" placeholder="自定义别名（如 home-clash）" autocomplete="off" hidden>
+                <input type="password" id="shortToken" placeholder="API Token（仅存当前会话）" autocomplete="off" hidden>
+              </div>
+              <div class="shortlink-actions">
+                <button type="button" class="btn-sub-primary" id="shortCreateBtn">生成短链接</button>
+                <button type="button" class="btn-sub-secondary" id="shortUpdateBtn" hidden>覆盖更新已有别名</button>
+              </div>
+              <div class="shortlink-status" id="shortStatus"></div>
+              <div class="shortlink-note">生成短链接会将当前转换参数保存在服务端；不使用短链接时数据仅留在浏览器本地。</div>
+            </div>
+
+            <div class="qr-section">
+              <div class="qr-card">
+                <div class="qr-code-wrapper" id="qrBox" title="手机扫码导入"></div>
+                <div class="qr-meta">
+                  <div class="qr-title">手机客户端扫码导入</div>
+                  <div class="qr-desc" id="qrDesc">支持 Shadowrocket、Clash、Sing-box、Loon、Quantumult X 等直接扫码识别订阅链接</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
 
-    <!-- PANE 2: My Subscriptions Management -->
-    <div id="paneManage" class="hidden">
+    <div id="paneManage" class="card hidden">
       <div class="sub-top-bar">
         <div class="sub-stats" id="subStats">
           已存 <strong>0</strong> 个订阅
@@ -945,23 +1503,20 @@
         </div>
       </div>
 
-      <!-- Empty State -->
       <div class="empty-state hidden" id="emptyState">
         <div class="icon">📦</div>
         <p>暂无保存的订阅。<br>点击上方「<strong>+ 添加订阅</strong>」记录到期时间、流量重置日、官网与费用，实现集中管理与一键转换。</p>
         <button type="button" class="btn-sub-primary" id="btnEmptyAdd">+ 添加第一个订阅</button>
       </div>
 
-      <!-- Subscriptions Card List -->
       <div class="sub-list" id="subList"></div>
 
-      <!-- Batch Action Bar -->
       <div class="batch-bar hidden" id="batchBar">
         <span id="batchSelectedText">已选 0 个订阅</span>
-        <button type="button" class="btn-sub-primary" id="batchConvertBtn">一键生成转换链接 ➔</button>
+        <button type="button" class="btn-sub-primary" id="batchConvertBtn">一键生成转换链接</button>
       </div>
     </div>
-  </div>
+  </main>
 
   <footer>
     <a href="https://github.com/Jungley8/subconverter-ng" target="_blank" rel="noopener">GitHub</a>
@@ -970,7 +1525,6 @@
   </footer>
 </div>
 
-<!-- MODAL: Add / Edit Subscription Dialog -->
 <dialog id="subDialog">
   <div class="dialog-header">
     <h3 id="subDialogTitle">添加订阅</h3>
@@ -980,7 +1534,7 @@
     <input type="hidden" id="subEditId">
     <div class="field">
       <label for="subName">名称 / 备注 <span style="color:var(--danger)">*</span></label>
-      <input type="text" id="subName" placeholder="如：猫熊云 - 主力、备用专线" required>
+      <input type="text" id="subName" placeholder="如：主力机场、备用专线" required>
     </div>
     <div class="field">
       <label for="subUrl">订阅链接或节点链接 <span style="color:var(--danger)">*</span></label>
@@ -1083,7 +1637,6 @@
     </div>
   </form>
 
-  <!-- In-Dialog Confirmation Card -->
   <div class="dialog-confirm-backdrop hidden" id="subConfirmBox">
     <div class="dialog-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="subConfirmTitle" aria-describedby="subConfirmDesc">
       <div class="dialog-confirm-icon">⚠️</div>
@@ -1097,13 +1650,12 @@
   </div>
 </dialog>
 
-<!-- MODAL: Backup & Restore Dialog -->
 <dialog id="backupDialog">
   <div class="dialog-header">
     <h3>订阅数据备份与恢复</h3>
     <button type="button" class="btn-close-dialog" id="backupDialogClose" aria-label="关闭">&times;</button>
   </div>
-  <div style="font-size:.88rem; color:var(--muted); margin-bottom:16px">
+  <div style="font-size:.86rem; color:var(--muted); margin-bottom:16px">
     数据完全保存在您的本地浏览器（localStorage）。导出文件可在其他设备或清除缓存后恢复。
   </div>
   <div class="field">
@@ -1114,13 +1666,13 @@
     </div>
   </div>
 
-  <div class="field" style="margin-top:20px">
+  <div class="field" style="margin-top:18px">
     <label for="importJsonArea">恢复数据</label>
     <div style="margin-bottom:8px">
-      <input type="file" id="importFileInput" accept=".json,application/json" style="font-size:.84rem">
+      <input type="file" id="importFileInput" accept=".json,application/json" style="font-size:.82rem">
     </div>
     <textarea id="importJsonArea" placeholder="或者直接在此粘贴导出的 JSON 文本..." style="min-height:70px"></textarea>
-    <div style="display:flex; gap:16px; margin:8px 0; font-size:.84rem">
+    <div style="display:flex; gap:16px; margin:8px 0; font-size:.82rem">
       <label style="font-weight:normal; display:inline-flex; align-items:center; gap:6px; cursor:pointer">
         <input type="radio" name="importMode" value="merge" checked> 追加合并 (根据链接去重)
       </label>
@@ -1138,13 +1690,11 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// --- Embedded QR Code Generator (qrcode.js) ---
 var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof Promise&&Promise.prototype&&Promise.prototype.then},n=[0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706],o=function(t){if(!t)throw new Error('"version" cannot be null or undefined');if(t<1||t>40)throw new Error('"version" should be in range from 1 to 40');return 4*t+17},a=function(t){return n[t]},i=function(t){for(var r=0;0!==t;)r++,t>>>=1;return r},u=function(t){if("function"!=typeof t)throw new Error('"toSJISFunc" is not a valid function.');r=t},s=function(){return void 0!==r},f=function(t){return r(t)};function h(t,r){return t(r={exports:{}},r.exports),r.exports}var c=h((function(t,r){r.L={bit:1},r.M={bit:0},r.Q={bit:3},r.H={bit:2},r.isValid=function(t){return t&&void 0!==t.bit&&t.bit>=0&&t.bit<4},r.from=function(t,e){if(r.isValid(t))return t;try{return function(t){if("string"!=typeof t)throw new Error("Param is not a string");switch(t.toLowerCase()){case"l":case"low":return r.L;case"m":case"medium":return r.M;case"q":case"quartile":return r.Q;case"h":case"high":return r.H;default:throw new Error("Unknown EC Level: "+t)}}(t)}catch(t){return e}}}));function g(){this.buffer=[],this.length=0}c.L,c.M,c.Q,c.H,c.isValid,g.prototype={get:function(t){var r=Math.floor(t/8);return 1==(this.buffer[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e++)this.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return this.length},putBit:function(t){var r=Math.floor(this.length/8);this.buffer.length<=r&&this.buffer.push(0),t&&(this.buffer[r]|=128>>>this.length%8),this.length++}};var d=g;function l(t){if(!t||t<1)throw new Error("BitMatrix size must be defined and greater than 0");this.size=t,this.data=new Uint8Array(t*t),this.reservedBit=new Uint8Array(t*t)}l.prototype.set=function(t,r,e,n){var o=t*this.size+r;this.data[o]=e,n&&(this.reservedBit[o]=!0)},l.prototype.get=function(t,r){return this.data[t*this.size+r]},l.prototype.xor=function(t,r,e){this.data[t*this.size+r]^=e},l.prototype.isReserved=function(t,r){return this.reservedBit[t*this.size+r]};var v=l,p=h((function(t,r){var e=o;r.getRowColCoords=function(t){if(1===t)return[];for(var r=Math.floor(t/7)+2,n=e(t),o=145===n?26:2*Math.ceil((n-13)/(2*r-2)),a=[n-7],i=1;i<r-1;i++)a[i]=a[i-1]-o;return a.push(6),a.reverse()},r.getPositions=function(t){for(var e=[],n=r.getRowColCoords(t),o=n.length,a=0;a<o;a++)for(var i=0;i<o;i++)0===a&&0===i||0===a&&i===o-1||a===o-1&&0===i||e.push([n[a],n[i]]);return e}}));p.getRowColCoords,p.getPositions;var w=o,m=function(t){var r=w(t);return[[0,0],[r-7,0],[0,r-7]]},E=h((function(t,r){r.Patterns={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var e=3,n=3,o=40,a=10;function i(t,e,n){switch(t){case r.Patterns.PATTERN000:return(e+n)%2==0;case r.Patterns.PATTERN001:return e%2==0;case r.Patterns.PATTERN010:return n%3==0;case r.Patterns.PATTERN011:return(e+n)%3==0;case r.Patterns.PATTERN100:return(Math.floor(e/2)+Math.floor(n/3))%2==0;case r.Patterns.PATTERN101:return e*n%2+e*n%3==0;case r.Patterns.PATTERN110:return(e*n%2+e*n%3)%2==0;case r.Patterns.PATTERN111:return(e*n%3+(e+n)%2)%2==0;default:throw new Error("bad maskPattern:"+t)}}r.isValid=function(t){return null!=t&&""!==t&&!isNaN(t)&&t>=0&&t<=7},r.from=function(t){return r.isValid(t)?parseInt(t,10):void 0},r.getPenaltyN1=function(t){for(var r=t.size,n=0,o=0,a=0,i=null,u=null,s=0;s<r;s++){o=a=0,i=u=null;for(var f=0;f<r;f++){var h=t.get(s,f);h===i?o++:(o>=5&&(n+=e+(o-5)),i=h,o=1),(h=t.get(f,s))===u?a++:(a>=5&&(n+=e+(a-5)),u=h,a=1)}o>=5&&(n+=e+(o-5)),a>=5&&(n+=e+(a-5))}return n},r.getPenaltyN2=function(t){for(var r=t.size,e=0,o=0;o<r-1;o++)for(var a=0;a<r-1;a++){var i=t.get(o,a)+t.get(o,a+1)+t.get(o+1,a)+t.get(o+1,a+1);4!==i&&0!==i||e++}return e*n},r.getPenaltyN3=function(t){for(var r=t.size,e=0,n=0,a=0,i=0;i<r;i++){n=a=0;for(var u=0;u<r;u++)n=n<<1&2047|t.get(i,u),u>=10&&(1488===n||93===n)&&e++,a=a<<1&2047|t.get(u,i),u>=10&&(1488===a||93===a)&&e++}return e*o},r.getPenaltyN4=function(t){for(var r=0,e=t.data.length,n=0;n<e;n++)r+=t.data[n];return Math.abs(Math.ceil(100*r/e/5)-10)*a},r.applyMask=function(t,r){for(var e=r.size,n=0;n<e;n++)for(var o=0;o<e;o++)r.isReserved(o,n)||r.xor(o,n,i(t,o,n))},r.getBestMask=function(t,e){for(var n=Object.keys(r.Patterns).length,o=0,a=1/0,i=0;i<n;i++){e(i),r.applyMask(i,t);var u=r.getPenaltyN1(t)+r.getPenaltyN2(t)+r.getPenaltyN3(t)+r.getPenaltyN4(t);r.applyMask(i,t),u<a&&(a=u,o=i)}return o}}));E.Patterns,E.isValid,E.getPenaltyN1,E.getPenaltyN2,E.getPenaltyN3,E.getPenaltyN4,E.applyMask,E.getBestMask;var y=[1,1,1,1,1,1,1,1,1,1,2,2,1,2,2,4,1,2,4,4,2,4,4,4,2,4,6,5,2,4,6,6,2,5,8,8,4,5,8,8,4,5,8,11,4,8,10,11,4,9,12,16,4,9,16,16,6,10,12,18,6,10,17,16,6,11,16,19,6,13,18,21,7,14,21,25,8,16,20,25,8,17,23,25,9,17,23,34,9,18,25,30,10,20,27,32,12,21,29,35,12,23,34,37,12,25,34,40,13,26,35,42,14,28,38,45,15,29,40,48,16,31,43,51,17,33,45,54,18,35,48,57,19,37,51,60,19,38,53,63,20,40,56,66,21,43,59,70,22,45,62,74,24,47,65,77,25,49,68,81],A=[7,10,13,17,10,16,22,28,15,26,36,44,20,36,52,64,26,48,72,88,36,64,96,112,40,72,108,130,48,88,132,156,60,110,160,192,72,130,192,224,80,150,224,264,96,176,260,308,104,198,288,352,120,216,320,384,132,240,360,432,144,280,408,480,168,308,448,532,180,338,504,588,196,364,546,650,224,416,600,700,224,442,644,750,252,476,690,816,270,504,750,900,300,560,810,960,312,588,870,1050,336,644,952,1110,360,700,1020,1200,390,728,1050,1260,420,784,1140,1350,450,812,1200,1440,480,868,1290,1530,510,924,1350,1620,540,980,1440,1710,570,1036,1530,1800,570,1064,1590,1890,600,1120,1680,1980,630,1204,1770,2100,660,1260,1860,2220,720,1316,1950,2310,750,1372,2040,2430],I=function(t,r){switch(r){case c.L:return y[4*(t-1)+0];case c.M:return y[4*(t-1)+1];case c.Q:return y[4*(t-1)+2];case c.H:return y[4*(t-1)+3];default:return}},M=function(t,r){switch(r){case c.L:return A[4*(t-1)+0];case c.M:return A[4*(t-1)+1];case c.Q:return A[4*(t-1)+2];case c.H:return A[4*(t-1)+3];default:return}},N=new Uint8Array(512),B=new Uint8Array(256);!function(){for(var t=1,r=0;r<255;r++)N[r]=t,B[t]=r,256&(t<<=1)&&(t^=285);for(var e=255;e<512;e++)N[e]=N[e-255]}();var C=function(t){return N[t]},P=function(t,r){return 0===t||0===r?0:N[B[t]+B[r]]},R=h((function(t,r){r.mul=function(t,r){for(var e=new Uint8Array(t.length+r.length-1),n=0;n<t.length;n++)for(var o=0;o<r.length;o++)e[n+o]^=P(t[n],r[o]);return e},r.mod=function(t,r){for(var e=new Uint8Array(t);e.length-r.length>=0;){for(var n=e[0],o=0;o<r.length;o++)e[o]^=P(r[o],n);for(var a=0;a<e.length&&0===e[a];)a++;e=e.slice(a)}return e},r.generateECPolynomial=function(t){for(var e=new Uint8Array([1]),n=0;n<t;n++)e=r.mul(e,new Uint8Array([1,C(n)]));return e}}));function T(t){this.genPoly=void 0,this.degree=t,this.degree&&this.initialize(this.degree)}R.mul,R.mod,R.generateECPolynomial,T.prototype.initialize=function(t){this.degree=t,this.genPoly=R.generateECPolynomial(this.degree)},T.prototype.encode=function(t){if(!this.genPoly)throw new Error("Encoder not initialized");var r=new Uint8Array(t.length+this.degree);r.set(t);var e=R.mod(r,this.genPoly),n=this.degree-e.length;if(n>0){var o=new Uint8Array(this.degree);return o.set(e,n),o}return e};var L=T,b=function(t){return!isNaN(t)&&t>=1&&t<=40},U="(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+",x="(?:(?![A-Z0-9 $%*+\\-./:]|"+(U=U.replace(/u/g,"\\u"))+")(?:.|[\r\n]))+",k=new RegExp(U,"g"),F=new RegExp("[^A-Z0-9 $%*+\\-./:]+","g"),S=new RegExp(x,"g"),D=new RegExp("[0-9]+","g"),Y=new RegExp("[A-Z $%*+\\-./:]+","g"),_=new RegExp("^"+U+"$"),z=new RegExp("^[0-9]+$"),H=new RegExp("^[A-Z0-9 $%*+\\-./:]+$"),J={KANJI:k,BYTE_KANJI:F,BYTE:S,NUMERIC:D,ALPHANUMERIC:Y,testKanji:function(t){return _.test(t)},testNumeric:function(t){return z.test(t)},testAlphanumeric:function(t){return H.test(t)}},K=h((function(t,r){r.NUMERIC={id:"Numeric",bit:1,ccBits:[10,12,14]},r.ALPHANUMERIC={id:"Alphanumeric",bit:2,ccBits:[9,11,13]},r.BYTE={id:"Byte",bit:4,ccBits:[8,16,16]},r.KANJI={id:"Kanji",bit:8,ccBits:[8,10,12]},r.MIXED={bit:-1},r.getCharCountIndicator=function(t,r){if(!t.ccBits)throw new Error("Invalid mode: "+t);if(!b(r))throw new Error("Invalid version: "+r);return r>=1&&r<10?t.ccBits[0]:r<27?t.ccBits[1]:t.ccBits[2]},r.getBestModeForData=function(t){return J.testNumeric(t)?r.NUMERIC:J.testAlphanumeric(t)?r.ALPHANUMERIC:J.testKanji(t)?r.KANJI:r.BYTE},r.toString=function(t){if(t&&t.id)return t.id;throw new Error("Invalid mode")},r.isValid=function(t){return t&&t.bit&&t.ccBits},r.from=function(t,e){if(r.isValid(t))return t;try{return function(t){if("string"!=typeof t)throw new Error("Param is not a string");switch(t.toLowerCase()){case"numeric":return r.NUMERIC;case"alphanumeric":return r.ALPHANUMERIC;case"kanji":return r.KANJI;case"byte":return r.BYTE;default:throw new Error("Unknown mode: "+t)}}(t)}catch(t){return e}}}));K.NUMERIC,K.ALPHANUMERIC,K.BYTE,K.KANJI,K.MIXED,K.getCharCountIndicator,K.getBestModeForData,K.isValid;var O=h((function(t,r){var e=i(7973);function n(t,r){return K.getCharCountIndicator(t,r)+4}function o(t,r){var e=0;return t.forEach((function(t){var o=n(t.mode,r);e+=o+t.getBitsLength()})),e}r.from=function(t,r){return b(t)?parseInt(t,10):r},r.getCapacity=function(t,r,e){if(!b(t))throw new Error("Invalid QR Code version");void 0===e&&(e=K.BYTE);var o=8*(a(t)-M(t,r));if(e===K.MIXED)return o;var i=o-n(e,t);switch(e){case K.NUMERIC:return Math.floor(i/10*3);case K.ALPHANUMERIC:return Math.floor(i/11*2);case K.KANJI:return Math.floor(i/13);case K.BYTE:default:return Math.floor(i/8)}},r.getBestVersionForData=function(t,e){var n,a=c.from(e,c.M);if(Array.isArray(t)){if(t.length>1)return function(t,e){for(var n=1;n<=40;n++){if(o(t,n)<=r.getCapacity(n,e,K.MIXED))return n}}(t,a);if(0===t.length)return 1;n=t[0]}else n=t;return function(t,e,n){for(var o=1;o<=40;o++)if(e<=r.getCapacity(o,n,t))return o}(n.mode,n.getLength(),a)},r.getEncodedBits=function(t){if(!b(t)||t<7)throw new Error("Invalid QR Code version");for(var r=t<<12;i(r)-e>=0;)r^=7973<<i(r)-e;return t<<12|r}}));O.getCapacity,O.getBestVersionForData,O.getEncodedBits;var Q=i(1335),V=function(t,r){for(var e=t.bit<<3|r,n=e<<10;i(n)-Q>=0;)n^=1335<<i(n)-Q;return 21522^(e<<10|n)};function q(t){this.mode=K.NUMERIC,this.data=t.toString()}q.getBitsLength=function(t){return 10*Math.floor(t/3)+(t%3?t%3*3+1:0)},q.prototype.getLength=function(){return this.data.length},q.prototype.getBitsLength=function(){return q.getBitsLength(this.data.length)},q.prototype.write=function(t){var r,e,n;for(r=0;r+3<=this.data.length;r+=3)e=this.data.substr(r,3),n=parseInt(e,10),t.put(n,10);var o=this.data.length-r;o>0&&(e=this.data.substr(r),n=parseInt(e,10),t.put(n,3*o+1))};var j=q,$=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"," ","$","%","*","+","-",".","/",":"];function X(t){this.mode=K.ALPHANUMERIC,this.data=t}X.getBitsLength=function(t){return 11*Math.floor(t/2)+t%2*6},X.prototype.getLength=function(){return this.data.length},X.prototype.getBitsLength=function(){return X.getBitsLength(this.data.length)},X.prototype.write=function(t){var r;for(r=0;r+2<=this.data.length;r+=2){var e=45*$.indexOf(this.data[r]);e+=$.indexOf(this.data[r+1]),t.put(e,11)}this.data.length%2&&t.put($.indexOf(this.data[r]),6)};var Z=X;function W(t){this.mode=K.BYTE,"string"==typeof t&&(t=function(t){for(var r=[],e=t.length,n=0;n<e;n++){var o=t.charCodeAt(n);if(o>=55296&&o<=56319&&e>n+1){var a=t.charCodeAt(n+1);a>=56320&&a<=57343&&(o=1024*(o-55296)+a-56320+65536,n+=1)}o<128?r.push(o):o<2048?(r.push(o>>6|192),r.push(63&o|128)):o<55296||o>=57344&&o<65536?(r.push(o>>12|224),r.push(o>>6&63|128),r.push(63&o|128)):o>=65536&&o<=1114111?(r.push(o>>18|240),r.push(o>>12&63|128),r.push(o>>6&63|128),r.push(63&o|128)):r.push(239,191,189)}return new Uint8Array(r).buffer}(t)),this.data=new Uint8Array(t)}W.getBitsLength=function(t){return 8*t},W.prototype.getLength=function(){return this.data.length},W.prototype.getBitsLength=function(){return W.getBitsLength(this.data.length)},W.prototype.write=function(t){for(var r=0,e=this.data.length;r<e;r++)t.put(this.data[r],8)};var G=W;function tt(t){this.mode=K.KANJI,this.data=t}tt.getBitsLength=function(t){return 13*t},tt.prototype.getLength=function(){return this.data.length},tt.prototype.getBitsLength=function(){return tt.getBitsLength(this.data.length)},tt.prototype.write=function(t){var r;for(r=0;r<this.data.length;r++){var e=f(this.data[r]);if(e>=33088&&e<=40956)e-=33088;else{if(!(e>=57408&&e<=60351))throw new Error("Invalid SJIS character: "+this.data[r]+"\nMake sure your charset is UTF-8");e-=49472}e=192*(e>>>8&255)+(255&e),t.put(e,13)}};var rt=tt,et=h((function(t){var r={single_source_shortest_paths:function(t,e,n){var o={},a={};a[e]=0;var i,u,s,f,h,c,g,d=r.PriorityQueue.make();for(d.push(e,0);!d.empty();)for(s in u=(i=d.pop()).value,f=i.cost,h=t[u]||{})h.hasOwnProperty(s)&&(c=f+h[s],g=a[s],(void 0===a[s]||g>c)&&(a[s]=c,d.push(s,c),o[s]=u));if(void 0!==n&&void 0===a[n]){var l=["Could not find a path from ",e," to ",n,"."].join("");throw new Error(l)}return o},extract_shortest_path_from_predecessor_list:function(t,r){for(var e=[],n=r;n;)e.push(n),n=t[n];return e.reverse(),e},find_path:function(t,e,n){var o=r.single_source_shortest_paths(t,e,n);return r.extract_shortest_path_from_predecessor_list(o,n)},PriorityQueue:{make:function(t){var e,n=r.PriorityQueue,o={};for(e in t=t||{},n)n.hasOwnProperty(e)&&(o[e]=n[e]);return o.queue=[],o.sorter=t.sorter||n.default_sorter,o},default_sorter:function(t,r){return t.cost-r.cost},push:function(t,r){var e={value:t,cost:r};this.queue.push(e),this.queue.sort(this.sorter)},pop:function(){return this.queue.shift()},empty:function(){return 0===this.queue.length}}};t.exports=r})),nt=h((function(t,r){function e(t){return unescape(encodeURIComponent(t)).length}function n(t,r,e){for(var n,o=[];null!==(n=t.exec(e));)o.push({data:n[0],index:n.index,mode:r,length:n[0].length});return o}function o(t){var r,e,o=n(J.NUMERIC,K.NUMERIC,t),a=n(J.ALPHANUMERIC,K.ALPHANUMERIC,t);return s()?(r=n(J.BYTE,K.BYTE,t),e=n(J.KANJI,K.KANJI,t)):(r=n(J.BYTE_KANJI,K.BYTE,t),e=[]),o.concat(a,r,e).sort((function(t,r){return t.index-r.index})).map((function(t){return{data:t.data,mode:t.mode,length:t.length}}))}function a(t,r){switch(r){case K.NUMERIC:return j.getBitsLength(t);case K.ALPHANUMERIC:return Z.getBitsLength(t);case K.KANJI:return rt.getBitsLength(t);case K.BYTE:return G.getBitsLength(t)}}function i(t,r){var e,n=K.getBestModeForData(t);if((e=K.from(r,n))!==K.BYTE&&e.bit<n.bit)throw new Error('"'+t+'" cannot be encoded with mode '+K.toString(e)+".\n Suggested mode is: "+K.toString(n));switch(e!==K.KANJI||s()||(e=K.BYTE),e){case K.NUMERIC:return new j(t);case K.ALPHANUMERIC:return new Z(t);case K.KANJI:return new rt(t);case K.BYTE:return new G(t)}}r.fromArray=function(t){return t.reduce((function(t,r){return"string"==typeof r?t.push(i(r,null)):r.data&&t.push(i(r.data,r.mode)),t}),[])},r.fromString=function(t,n){for(var i=function(t,r){for(var e={},n={start:{}},o=["start"],i=0;i<t.length;i++){for(var u=t[i],s=[],f=0;f<u.length;f++){var h=u[f],c=""+i+f;s.push(c),e[c]={node:h,lastCount:0},n[c]={};for(var g=0;g<o.length;g++){var d=o[g];e[d]&&e[d].node.mode===h.mode?(n[d][c]=a(e[d].lastCount+h.length,h.mode)-a(e[d].lastCount,h.mode),e[d].lastCount+=h.length):(e[d]&&(e[d].lastCount=h.length),n[d][c]=a(h.length,h.mode)+4+K.getCharCountIndicator(h.mode,r))}}o=s}for(var l=0;l<o.length;l++)n[o[l]].end=0;return{map:n,table:e}}(function(t){for(var r=[],n=0;n<t.length;n++){var o=t[n];switch(o.mode){case K.NUMERIC:r.push([o,{data:o.data,mode:K.ALPHANUMERIC,length:o.length},{data:o.data,mode:K.BYTE,length:o.length}]);break;case K.ALPHANUMERIC:r.push([o,{data:o.data,mode:K.BYTE,length:o.length}]);break;case K.KANJI:r.push([o,{data:o.data,mode:K.BYTE,length:e(o.data)}]);break;case K.BYTE:r.push([{data:o.data,mode:K.BYTE,length:e(o.data)}])}}return r}(o(t)),n),u=et.find_path(i.map,"start","end"),s=[],f=1;f<u.length-1;f++)s.push(i.table[u[f]].node);return r.fromArray(function(t){return t.reduce((function(t,r){var e=t.length-1>=0?t[t.length-1]:null;return e&&e.mode===r.mode?(t[t.length-1].data+=r.data,t):(t.push(r),t)}),[])}(s))},r.rawSplit=function(t){return r.fromArray(o(t))}}));function ot(t,r,e){var n,o,a=t.size,i=V(r,e);for(n=0;n<15;n++)o=1==(i>>n&1),n<6?t.set(n,8,o,!0):n<8?t.set(n+1,8,o,!0):t.set(a-15+n,8,o,!0),n<8?t.set(8,a-n-1,o,!0):n<9?t.set(8,15-n-1+1,o,!0):t.set(8,15-n-1,o,!0);t.set(a-8,8,1,!0)}function at(t,r,e){var n=new d;e.forEach((function(r){n.put(r.mode.bit,4),n.put(r.getLength(),K.getCharCountIndicator(r.mode,t)),r.write(n)}));var o=8*(a(t)-M(t,r));for(n.getLengthInBits()+4<=o&&n.put(0,4);n.getLengthInBits()%8!=0;)n.putBit(0);for(var i=(o-n.getLengthInBits())/8,u=0;u<i;u++)n.put(u%2?17:236,8);return function(t,r,e){for(var n=a(r),o=M(r,e),i=n-o,u=I(r,e),s=u-n%u,f=Math.floor(n/u),h=Math.floor(i/u),c=h+1,g=f-h,d=new L(g),l=0,v=new Array(u),p=new Array(u),w=0,m=new Uint8Array(t.buffer),E=0;E<u;E++){var y=E<s?h:c;v[E]=m.slice(l,l+y),p[E]=d.encode(v[E]),l+=y,w=Math.max(w,y)}var A,N,B=new Uint8Array(n),C=0;for(A=0;A<w;A++)for(N=0;N<u;N++)A<v[N].length&&(B[C++]=v[N][A]);for(A=0;A<g;A++)for(N=0;N<u;N++)B[C++]=p[N][A];return B}(n,t,r)}function it(t,r,e,n){var a;if(Array.isArray(t))a=nt.fromArray(t);else{if("string"!=typeof t)throw new Error("Invalid data");var i=r;if(!i){var u=nt.rawSplit(t);i=O.getBestVersionForData(u,e)}a=nt.fromString(t,i||40)}var s=O.getBestVersionForData(a,e);if(!s)throw new Error("The amount of data is too big to be stored in a QR Code");if(r){if(r<s)throw new Error("\nThe chosen QR Code version cannot contain this amount of data.\nMinimum version required to store current data is: "+s+".\n")}else r=s;var f=at(r,e,a),h=o(r),c=new v(h);return function(t,r){for(var e=t.size,n=m(r),o=0;o<n.length;o++)for(var a=n[o][0],i=n[o][1],u=-1;u<=7;u++)if(!(a+u<=-1||e<=a+u))for(var s=-1;s<=7;s++)i+s<=-1||e<=i+s||(u>=0&&u<=6&&(0===s||6===s)||s>=0&&s<=6&&(0===u||6===u)||u>=2&&u<=4&&s>=2&&s<=4?t.set(a+u,i+s,!0,!0):t.set(a+u,i+s,!1,!0))}(c,r),function(t){for(var r=t.size,e=8;e<r-8;e++){var n=e%2==0;t.set(e,6,n,!0),t.set(6,e,n,!0)}}(c),function(t,r){for(var e=p.getPositions(r),n=0;n<e.length;n++)for(var o=e[n][0],a=e[n][1],i=-2;i<=2;i++)for(var u=-2;u<=2;u++)-2===i||2===i||-2===u||2===u||0===i&&0===u?t.set(o+i,a+u,!0,!0):t.set(o+i,a+u,!1,!0)}(c,r),ot(c,e,0),r>=7&&function(t,r){for(var e,n,o,a=t.size,i=O.getEncodedBits(r),u=0;u<18;u++)e=Math.floor(u/3),n=u%3+a-8-3,o=1==(i>>u&1),t.set(e,n,o,!0),t.set(n,e,o,!0)}(c,r),function(t,r){for(var e=t.size,n=-1,o=e-1,a=7,i=0,u=e-1;u>0;u-=2)for(6===u&&u--;;){for(var s=0;s<2;s++)if(!t.isReserved(o,u-s)){var f=!1;i<r.length&&(f=1==(r[i]>>>a&1)),t.set(o,u-s,f),-1===--a&&(i++,a=7)}if((o+=n)<0||e<=o){o-=n,n=-n;break}}}(c,f),isNaN(n)&&(n=E.getBestMask(c,ot.bind(null,c,e))),E.applyMask(n,c),ot(c,e,n),{modules:c,version:r,errorCorrectionLevel:e,maskPattern:n,segments:a}}nt.fromArray,nt.fromString,nt.rawSplit;var ut=function(t,r){if(void 0===t||""===t)throw new Error("No input text");var e,n,o=c.M;return void 0!==r&&(o=c.from(r.errorCorrectionLevel,c.M),e=O.from(r.version),n=E.from(r.maskPattern),r.toSJISFunc&&u(r.toSJISFunc)),it(t,e,o,n)},st=h((function(t,r){function e(t){if("number"==typeof t&&(t=t.toString()),"string"!=typeof t)throw new Error("Color should be defined as hex string");var r=t.slice().replace("#","").split("");if(r.length<3||5===r.length||r.length>8)throw new Error("Invalid hex color: "+t);3!==r.length&&4!==r.length||(r=Array.prototype.concat.apply([],r.map((function(t){return[t,t]})))),6===r.length&&r.push("F","F");var e=parseInt(r.join(""),16);return{r:e>>24&255,g:e>>16&255,b:e>>8&255,a:255&e,hex:"#"+r.slice(0,6).join("")}}r.getOptions=function(t){t||(t={}),t.color||(t.color={});var r=void 0===t.margin||null===t.margin||t.margin<0?4:t.margin,n=t.width&&t.width>=21?t.width:void 0,o=t.scale||4;return{width:n,scale:n?4:o,margin:r,color:{dark:e(t.color.dark||"#000000ff"),light:e(t.color.light||"#ffffffff")},type:t.type,rendererOpts:t.rendererOpts||{}}},r.getScale=function(t,r){return r.width&&r.width>=t+2*r.margin?r.width/(t+2*r.margin):r.scale},r.getImageWidth=function(t,e){var n=r.getScale(t,e);return Math.floor((t+2*e.margin)*n)},r.qrToImageData=function(t,e,n){for(var o=e.modules.size,a=e.modules.data,i=r.getScale(o,n),u=Math.floor((o+2*n.margin)*i),s=n.margin*i,f=[n.color.light,n.color.dark],h=0;h<u;h++)for(var c=0;c<u;c++){var g=4*(h*u+c),d=n.color.light;if(h>=s&&c>=s&&h<u-s&&c<u-s)d=f[a[Math.floor((h-s)/i)*o+Math.floor((c-s)/i)]?1:0];t[g++]=d.r,t[g++]=d.g,t[g++]=d.b,t[g]=d.a}}}));st.getOptions,st.getScale,st.getImageWidth,st.qrToImageData;var ft=h((function(t,r){r.render=function(t,r,e){var n=e,o=r;void 0!==n||r&&r.getContext||(n=r,r=void 0),r||(o=function(){try{return document.createElement("canvas")}catch(t){throw new Error("You need to specify a canvas element")}}()),n=st.getOptions(n);var a=st.getImageWidth(t.modules.size,n),i=o.getContext("2d"),u=i.createImageData(a,a);return st.qrToImageData(u.data,t,n),function(t,r,e){t.clearRect(0,0,r.width,r.height),r.style||(r.style={}),r.height=e,r.width=e,r.style.height=e+"px",r.style.width=e+"px"}(i,o,a),i.putImageData(u,0,0),o},r.renderToDataURL=function(t,e,n){var o=n;void 0!==o||e&&e.getContext||(o=e,e=void 0),o||(o={});var a=r.render(t,e,o),i=o.type||"image/png",u=o.rendererOpts||{};return a.toDataURL(i,u.quality)}}));function ht(t,r){var e=t.a/255,n=r+'="'+t.hex+'"';return e<1?n+" "+r+'-opacity="'+e.toFixed(2).slice(1)+'"':n}function ct(t,r,e){var n=t+r;return void 0!==e&&(n+=" "+e),n}ft.render,ft.renderToDataURL;var gt=function(t,r,e){var n=st.getOptions(r),o=t.modules.size,a=t.modules.data,i=o+2*n.margin,u=n.color.light.a?"<path "+ht(n.color.light,"fill")+' d="M0 0h'+i+"v"+i+'H0z"/>':"",s="<path "+ht(n.color.dark,"stroke")+' d="'+function(t,r,e){for(var n="",o=0,a=!1,i=0,u=0;u<t.length;u++){var s=Math.floor(u%r),f=Math.floor(u/r);s||a||(a=!0),t[u]?(i++,u>0&&s>0&&t[u-1]||(n+=a?ct("M",s+e,.5+f+e):ct("m",o,0),o=0,a=!1),s+1<r&&t[u+1]||(n+=ct("h",i),i=0)):o++}return n}(a,o,n.margin)+'"/>',f='viewBox="0 0 '+i+" "+i+'"',h='<svg xmlns="http://www.w3.org/2000/svg" '+(n.width?'width="'+n.width+'" height="'+n.width+'" ':"")+f+' shape-rendering="crispEdges">'+u+s+"</svg>\n";return"function"==typeof e&&e(null,h),h};function dt(t,r,n,o,a){var i=[].slice.call(arguments,1),u=i.length,s="function"==typeof i[u-1];if(!s&&!e())throw new Error("Callback required as last argument");if(!s){if(u<1)throw new Error("Too few arguments provided");return 1===u?(n=r,r=o=void 0):2!==u||r.getContext||(o=n,n=r,r=void 0),new Promise((function(e,a){try{var i=ut(n,o);e(t(i,r,o))}catch(t){a(t)}}))}if(u<2)throw new Error("Too few arguments provided");2===u?(a=n,n=r,r=o=void 0):3===u&&(r.getContext&&void 0===a?(a=o,o=void 0):(a=o,o=n,n=r,r=void 0));try{var f=ut(n,o);a(null,t(f,r,o))}catch(t){a(t)}}var lt=ut,vt=dt.bind(null,ft.render),pt=dt.bind(null,ft.renderToDataURL),wt=dt.bind(null,(function(t,r,e){return gt(t,e)})),mt={create:lt,toCanvas:vt,toDataURL:pt,toString:wt};return t.create=lt,t.default=mt,t.toCanvas=vt,t.toDataURL=pt,t.toString=wt,Object.defineProperty(t,"__esModule",{value:!0}),t}({});
 
 (function () {
   var $ = function (id) { return document.getElementById(id); };
 
-  // --- Toast Notification ---
   var toastTimer = null;
   function showToast(msg) {
     var t = $('toast');
@@ -1156,12 +1706,65 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     }, 2200);
   }
 
-  // ==========================================
-  // 1. Form Caching & Converter Logic (Tab 1)
-  // ==========================================
+  var STORE_KEY_THEME = 'subng.theme.v1';
+  function applyTheme(mode) {
+    try {
+      if (mode === 'light' || mode === 'dark') {
+        localStorage.setItem(STORE_KEY_THEME, mode);
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        localStorage.removeItem(STORE_KEY_THEME);
+        document.documentElement.removeAttribute('data-theme');
+        mode = 'system';
+      }
+    } catch (e) {}
+    var btns = $('themeToggle').querySelectorAll('.theme-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var active = btns[i].dataset.themeVal === mode;
+      btns[i].classList.toggle('active', active);
+      btns[i].setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+  }
+  (function initTheme() {
+    var saved = 'system';
+    try {
+      var t = localStorage.getItem(STORE_KEY_THEME);
+      if (t === 'light' || t === 'dark') { saved = t; }
+    } catch (e) {}
+    applyTheme(saved);
+    $('themeToggle').addEventListener('click', function (e) {
+      var btn = e.target.closest('.theme-btn');
+      if (!btn) return;
+      applyTheme(btn.dataset.themeVal || 'system');
+    });
+  })();
+
   var STORE_KEY_FORM = 'subng.form.v1';
   var TEXT_FIELDS = ['urls', 'config', 'target', 'ua', 'targetVersion', 'include', 'exclude', 'proxy', 'provider_interval', 'exclude_protocol'];
   var FLAG_FIELDS = ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale', 'emoji', 'provider'];
+  var TARGET_LABELS = {
+    clash: 'Clash / mihomo',
+    singbox: 'sing-box',
+    surge: 'Surge',
+    shadowrocket: 'Shadowrocket',
+    quanx: 'Quantumult X',
+    loon: 'Loon',
+    v2ray: 'V2Ray / 通用',
+    ssd: 'SSD'
+  };
+  var OPT_LABELS = {
+    emoji: '自动国旗 Emoji',
+    dedup: '节点去重',
+    sort: '节点排序',
+    fdn: '过滤不兼容',
+    scv: '跳过证书校验',
+    udp: '强制 UDP',
+    tfo: 'TFO',
+    append_type: '节点名加协议',
+    tailscale: 'Tailscale 直连'
+  };
+  var nodeOnlyRulesExpanded = false;
+  var hasGeneratedOnce = false;
 
   function saveFormState() {
     try {
@@ -1169,7 +1772,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       TEXT_FIELDS.forEach(function (k) { s[k] = $(k).value; });
       FLAG_FIELDS.forEach(function (k) { s[k] = $(k).checked; });
       localStorage.setItem(STORE_KEY_FORM, JSON.stringify(s));
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
   }
 
   function restoreFormState() {
@@ -1179,24 +1782,270 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       var s = JSON.parse(raw);
       TEXT_FIELDS.forEach(function (k) { if (typeof s[k] === 'string') { $(k).value = s[k]; } });
       FLAG_FIELDS.forEach(function (k) { if (typeof s[k] === 'boolean') { $(k).checked = s[k]; } });
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
+  }
+
+  function syncProviderUI() {
+    var on = $('provider').checked;
+    $('providerHint').hidden = !on;
+    $('providerIntervalWrap').hidden = !on;
+  }
+
+  function syncSingboxVersionPills() {
+    var ver = $('targetVersion').value.trim();
+    var pills = $('singboxVerPills').querySelectorAll('.pill-btn');
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].classList.toggle('active', pills[i].dataset.ver === ver);
+    }
+  }
+
+  function syncExcludeProtocolPills() {
+    var parts = $('exclude_protocol').value.split(',').map(function (s) {
+      return s.trim().toLowerCase();
+    }).filter(Boolean);
+    var pills = $('excludeProtoPills').querySelectorAll('.pill-btn');
+    for (var i = 0; i < pills.length; i++) {
+      var p = pills[i].dataset.proto;
+      pills[i].classList.toggle('active', parts.indexOf(p) !== -1);
+    }
+  }
+
+  function syncTargetUI() {
+    var t = $('target').value || 'clash';
+    var cards = $('targetGroup').querySelectorAll('.target-card');
+    for (var i = 0; i < cards.length; i++) {
+      var active = cards[i].dataset.target === t;
+      cards[i].classList.toggle('active', active);
+      cards[i].setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+
+    $('ctxClash').hidden = t !== 'clash';
+    $('ctxSingbox').hidden = t !== 'singbox';
+    $('ctxShadowrocket').hidden = t !== 'shadowrocket';
+    var isNodeOnly = t === 'v2ray' || t === 'ssd';
+    $('ctxNodeOnly').hidden = !isNodeOnly;
+    $('targetContext').hidden = t === 'surge' || t === 'quanx' || t === 'loon';
+
+    var hasConfig = $('config').value.trim().length > 0;
+    $('rulesField').hidden = isNodeOnly && !hasConfig && !nodeOnlyRulesExpanded;
+    if (isNodeOnly) {
+      $('toggleNodeOnlyRulesBtn').textContent = $('rulesField').hidden ? '使用外部改名配置' : '收起外部配置';
+    }
+
+    var providerActive = t === 'clash' && $('provider').checked;
+    var providerDimmedOpts = ['emoji', 'dedup', 'sort', 'fdn', 'append_type'];
+    var toggles = document.querySelectorAll('.toggle[data-opt]');
+    for (var j = 0; j < toggles.length; j++) {
+      var opt = toggles[j].dataset.opt;
+      var dim = false;
+      if (providerActive && providerDimmedOpts.indexOf(opt) !== -1) { dim = true; }
+      if (isNodeOnly && opt === 'tailscale') { dim = true; }
+      toggles[j].classList.toggle('is-inactive', dim);
+    }
+    $('excludeProtocolWrap').classList.toggle('is-inactive', providerActive);
+  }
+
+  function getNonDefaultSummary() {
+    var items = [];
+    if ($('include').value.trim()) { items.push('保留规则'); }
+    if ($('exclude').value.trim()) { items.push('排除规则'); }
+    if ($('exclude_protocol').value.trim()) { items.push('排除协议'); }
+    if (!$('emoji').checked) { items.push('关闭 Emoji'); }
+    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
+      if ($(k).checked) { items.push(OPT_LABELS[k]); }
+    });
+    if ($('ua').value.trim()) { items.push('自定义 UA'); }
+    if ($('proxy').value.trim()) { items.push('上游代理'); }
+    return items;
+  }
+
+  function updateAdvancedSummary() {
+    var items = getNonDefaultSummary();
+    var box = $('advancedSummary');
+    box.innerHTML = '';
+    if (items.length === 0) {
+      var def = document.createElement('span');
+      def.className = 'adv-pill is-default';
+      def.textContent = '默认配置';
+      box.appendChild(def);
+      $('resetAdvancedBtn').hidden = true;
+    } else {
+      items.slice(0, 5).forEach(function (label) {
+        var sp = document.createElement('span');
+        sp.className = 'adv-pill';
+        sp.textContent = label;
+        box.appendChild(sp);
+      });
+      if (items.length > 5) {
+        var more = document.createElement('span');
+        more.className = 'adv-pill';
+        more.textContent = '+' + (items.length - 5);
+        box.appendChild(more);
+      }
+      $('resetAdvancedBtn').hidden = false;
+    }
+  }
+
+  function updateLiveSummary() {
+    var subs = $('urls').value.split('\n')
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+    $('summarySubs').textContent = subs.length + ' 个链接';
+
+    var t = $('target').value || 'clash';
+    var tText = TARGET_LABELS[t] || t;
+    if (t === 'clash' && $('provider').checked) {
+      tText += ' · Provider 托管';
+    } else if (t === 'singbox') {
+      var tv = $('targetVersion').value.trim();
+      tText += tv ? ' · ' + tv : ' · 最新 1.14+';
+    }
+    $('summaryTarget').textContent = tText;
+
+    var cfg = $('config').value.trim();
+    if (t === 'v2ray' || t === 'ssd') {
+      $('summaryRules').textContent = cfg ? '外部改名配置' : '无分流规则';
+    } else if (!cfg) {
+      $('summaryRules').textContent = '服务端默认';
+    } else {
+      var preset = $('configPreset');
+      var selText = '';
+      if (preset && preset.value === cfg && preset.selectedIndex >= 0) {
+        selText = preset.options[preset.selectedIndex].textContent;
+      }
+      $('summaryRules').textContent = selText || '自定义配置';
+    }
+
+    var optsBox = $('summaryOpts');
+    optsBox.innerHTML = '';
+    var enabled = [];
+    if ($('emoji').checked) { enabled.push('Emoji'); }
+    ['dedup', 'sort', 'fdn', 'scv', 'udp', 'tfo', 'append_type', 'tailscale'].forEach(function (k) {
+      if ($(k).checked) { enabled.push(OPT_LABELS[k]); }
+    });
+    if ($('include').value.trim()) { enabled.push('保留过滤'); }
+    if ($('exclude').value.trim()) { enabled.push('排除过滤'); }
+    if ($('exclude_protocol').value.trim()) { enabled.push('排除协议'); }
+    if ($('ua').value.trim()) { enabled.push('自定义 UA'); }
+    if ($('proxy').value.trim()) { enabled.push('上游代理'); }
+    if (enabled.length === 0) {
+      var none = document.createElement('span');
+      none.className = 'adv-pill is-default';
+      none.textContent = '无额外选项';
+      optsBox.appendChild(none);
+    } else {
+      enabled.forEach(function (name) {
+        var pill = document.createElement('span');
+        pill.className = 'adv-pill';
+        pill.textContent = name;
+        optsBox.appendChild(pill);
+      });
+    }
+  }
+
+  function markResultStale() {
+    if (hasGeneratedOnce && $('result').classList.contains('show')) {
+      $('staleNotice').hidden = false;
+    }
+  }
+
+  function onFormChanged() {
+    saveFormState();
+    syncProviderUI();
+    syncTargetUI();
+    syncSingboxVersionPills();
+    syncExcludeProtocolPills();
+    updateAdvancedSummary();
+    updateLiveSummary();
+    markResultStale();
   }
 
   restoreFormState();
+  syncProviderUI();
+  syncTargetUI();
+  syncSingboxVersionPills();
+  syncExcludeProtocolPills();
+  updateAdvancedSummary();
+  updateLiveSummary();
+
   TEXT_FIELDS.concat(FLAG_FIELDS).forEach(function (k) {
     var el = $(k);
-    el.addEventListener('input', saveFormState);
-    el.addEventListener('change', saveFormState);
+    el.addEventListener('input', onFormChanged);
+    el.addEventListener('change', onFormChanged);
   });
 
-  // The provider hint lists what stops applying in provider mode; it only needs
-  // to be on screen while the switch is on.
-  function syncProviderHint() { $('providerHint').hidden = !$('provider').checked; }
-  $('provider').addEventListener('change', syncProviderHint);
-  syncProviderHint();
+  $('targetGroup').addEventListener('click', function (e) {
+    var card = e.target.closest('.target-card');
+    if (!card) return;
+    $('target').value = card.dataset.target;
+    onFormChanged();
+  });
 
-  // UA presets (frontend-only): picking one back-fills the ua input; the
-  // backend only ever sees the resulting &ua= value.
+  $('switchToClashBtn').addEventListener('click', function () {
+    $('target').value = 'clash';
+    onFormChanged();
+    showToast('已切换为 Clash / mihomo');
+  });
+
+  $('toggleNodeOnlyRulesBtn').addEventListener('click', function () {
+    nodeOnlyRulesExpanded = !nodeOnlyRulesExpanded;
+    syncTargetUI();
+    if (!$('rulesField').hidden) { $('config').focus(); }
+  });
+
+  $('singboxVerPills').addEventListener('click', function (e) {
+    var btn = e.target.closest('.pill-btn');
+    if (!btn) return;
+    $('targetVersion').value = btn.dataset.ver;
+    onFormChanged();
+  });
+
+  $('clearUrlsBtn').addEventListener('click', function () {
+    $('urls').value = '';
+    onFormChanged();
+    $('urls').focus();
+  });
+
+  $('fillCommonExcludeBtn').addEventListener('click', function () {
+    $('exclude').value = '(?i)(到期|过期|剩余|流量|套餐|官网|重置|更新|弃用)';
+    onFormChanged();
+  });
+
+  $('excludeProtoPills').addEventListener('click', function (e) {
+    var btn = e.target.closest('.pill-btn');
+    if (!btn) return;
+    var proto = btn.dataset.proto;
+    var parts = $('exclude_protocol').value.split(',').map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    var lower = parts.map(function (s) { return s.toLowerCase(); });
+    var idx = lower.indexOf(proto);
+    if (idx !== -1) {
+      parts.splice(idx, 1);
+    } else {
+      parts.push(proto);
+    }
+    $('exclude_protocol').value = parts.join(', ');
+    onFormChanged();
+  });
+
+  $('resetAdvancedBtn').addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    $('include').value = '';
+    $('exclude').value = '';
+    $('exclude_protocol').value = '';
+    $('ua').value = '';
+    $('uaPreset').value = '';
+    $('proxy').value = '';
+    ['sort', 'dedup', 'udp', 'tfo', 'scv', 'fdn', 'append_type', 'tailscale'].forEach(function (k) {
+      $(k).checked = false;
+    });
+    $('emoji').checked = true;
+    onFormChanged();
+    showToast('已恢复默认高级设置');
+  });
+
   var UA_PRESETS = {
     'clash.meta': 'clash.meta/1.18.0 mihomo/1.18.0',
     'v2ray': 'v2rayN/6.45',
@@ -1208,7 +2057,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   };
   $('uaPreset').addEventListener('change', function () {
     $('ua').value = UA_PRESETS[this.value] || '';
-    saveFormState();
+    onFormChanged();
   });
 
   function syncConfigPresetSelection() {
@@ -1226,7 +2075,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
 
   $('configPreset').addEventListener('change', function () {
     $('config').value = this.value;
-    saveFormState();
+    onFormChanged();
   });
 
   $('config').addEventListener('input', syncConfigPresetSelection);
@@ -1261,6 +2110,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       if (added > 0) {
         preset.hidden = false;
         syncConfigPresetSelection();
+        updateLiveSummary();
       } else {
         preset.hidden = true;
       }
@@ -1276,7 +2126,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
 
     var target = $('target').value || 'clash';
     var targetVersion = $('targetVersion').value.trim();
-    if (targetVersion) { target += '/' + targetVersion; }
+    if (target === 'singbox' && targetVersion) { target += '/' + targetVersion; }
     var params = ['target=' + target];
     var ua = $('ua').value.trim();
     if (ua) { params.push('ua=' + encodeURIComponent(ua)); }
@@ -1291,10 +2141,8 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     var excludeRe = $('exclude').value.trim();
     if (excludeRe) { params.push('exclude=' + encodeURIComponent(excludeRe)); }
 
-    // provider_interval is seconds and only read in provider mode; `interval`
-    // means the client profile update interval in HOURS and must not be reused.
     var providerInterval = $('provider_interval').value.trim();
-    if ($('provider').checked) {
+    if ($('target').value === 'clash' && $('provider').checked) {
       params.push('provider=true');
       if (providerInterval) { params.push('provider_interval=' + encodeURIComponent(providerInterval)); }
     }
@@ -1331,7 +2179,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       QRCode.toString(url, {
         type: 'svg',
         margin: 2,
-        width: 120,
+        width: 112,
         color: { dark: '#000000', light: '#ffffff' }
       }, function (err, svg) {
         if (!err && svg) {
@@ -1378,6 +2226,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   function applyDisplayedURL(url, isShort) {
     showingShort = isShort;
     $('output').value = url;
+    $('outputLen').textContent = url.length + ' 字符';
     $('openLink').href = url;
     renderQRCode(url);
     if ($('outputLabel')) {
@@ -1471,7 +2320,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
         lastShortUrl = shortUrl;
         $('shortUpdateBtn').hidden = true;
         applyDisplayedURL(shortUrl, true);
-        setShortStatus(method === 'PUT' ? '已原地更新别名指向 ✓' : (res.status === 200 ? '已复用已有短链接 ✓' : '短链接已生成 ✓'), 'ok');
+        setShortStatus(method === 'PUT' ? '已原地更新别名指向' : (res.status === 200 ? '已复用已有短链接' : '短链接已生成'), 'ok');
         showToast(method === 'PUT' ? '短链接已更新' : '短链接已生成');
       })
       .catch(function (err) {
@@ -1490,21 +2339,33 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     applyDisplayedURL(showingShort ? lastLongUrl : lastShortUrl, !showingShort);
   });
 
-  $('form').addEventListener('submit', function () {
+  function generateResult() {
     var subs = $('urls').value.split('\n')
       .map(function (s) { return s.trim(); })
       .filter(function (s) { return s.length > 0; });
     if (!subs.length) {
+      showToast('请先输入订阅链接或节点链接');
       $('urls').focus();
       return false;
     }
     var url = buildURL();
     lastLongUrl = url;
+    hasGeneratedOnce = true;
     resetShortlinkState();
     applyDisplayedURL(url, false);
+    $('staleNotice').hidden = true;
+    $('resultEmpty').classList.add('hidden');
     $('result').classList.add('show');
-    $('output').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return false;
+  }
+
+  $('form').addEventListener('submit', generateResult);
+  $('refreshGenBtn').addEventListener('click', generateResult);
+  $('form').addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      generateResult();
+    }
   });
 
   $('copyBtn').addEventListener('click', function () {
@@ -1512,10 +2373,10 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     if (!text) { return; }
     var done = function () {
       var b = $('copyBtn');
-      b.textContent = '已复制 ✓';
+      b.textContent = '已复制';
       b.classList.add('copied');
       setTimeout(function () {
-        b.textContent = '复制';
+        b.textContent = '复制链接';
         b.classList.remove('copied');
       }, 1600);
     };
@@ -1528,14 +2389,11 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       var ta = $('output');
       ta.removeAttribute('readonly');
       ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+      try { document.execCommand('copy'); done(); } catch (e) {}
       ta.setAttribute('readonly', '');
     }
   });
 
-  // ==========================================
-  // 2. Subscription Management Logic (Tab 2)
-  // ==========================================
   var STORE_KEY_SUBS = 'subng.subscriptions.v1';
 
   function getSubscriptions() {
@@ -1562,7 +2420,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       renderSubscriptions();
       updateSubCountBadge();
     } catch (e) {
-      alert('保存失败：浏览器存储空间不足或被禁用');
+      showToast('保存失败：浏览器存储空间不足或被禁用');
     }
   }
 
@@ -1572,7 +2430,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   }
   updateSubCountBadge();
 
-  // Tab switching
   function switchTab(tab) {
     if (tab === 'convert') {
       $('tabBtnConvert').classList.add('active');
@@ -1594,7 +2451,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   $('tabBtnConvert').addEventListener('click', function () { switchTab('convert'); });
   $('tabBtnManage').addEventListener('click', function () { switchTab('manage'); });
 
-  // Calculate days remaining and status badge
   function getExpireStatus(expireDateStr) {
     if (!expireDateStr) {
       return { text: '长期 / 未设', cls: 'badge-gray', label: '长期有效' };
@@ -1612,7 +2468,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     }
   }
 
-  // Format currency and cost
   function formatCost(cost, cycle, currency, customCycle) {
     if (cost === undefined || cost === null || cost === '' || isNaN(Number(cost))) return '';
     var sym = currency === 'USD' ? '$' : currency === 'HKD' ? 'HK$' : currency === 'EUR' ? '€' : currency === 'USDT' ? '₮' : '¥';
@@ -1629,7 +2484,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     return sym + cost + ' / ' + cStr;
   }
 
-  // Calculate estimated monthly cost across all items
   function calcMonthlyCost(list) {
     var total = 0;
     var count = 0;
@@ -1652,7 +2506,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     return { total: Math.round(total * 100) / 100, count: count };
   }
 
-  // Render subscriptions list
   function renderSubscriptions() {
     var list = getSubscriptions();
     var listEl = $('subList');
@@ -1688,7 +2541,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       var exp = getExpireStatus(item.expireDate);
       var costStr = formatCost(item.cost, item.cycle, item.currency, item.cycleCustom);
 
-      // Reset day text
       var resetStr = '';
       if (item.resetDay === 'custom' && item.resetCustom) {
         resetStr = item.resetCustom;
@@ -1698,34 +2550,36 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
 
       var metaItems = [];
       if (item.expireDate) {
-        metaItems.push('<div class="meta-item"><span class="meta-k">📅 到期:</span> ' + escapeHtml(item.expireDate) + ' (' + exp.text + ')</div>');
+        metaItems.push('<div class="meta-item"><span class="meta-k">到期:</span> ' + escapeHtml(item.expireDate) + ' (' + exp.text + ')</div>');
       }
       if (resetStr) {
-        metaItems.push('<div class="meta-item"><span class="meta-k">🔄 重置:</span> ' + escapeHtml(resetStr) + '</div>');
+        metaItems.push('<div class="meta-item"><span class="meta-k">重置:</span> ' + escapeHtml(resetStr) + '</div>');
       }
       if (costStr) {
-        metaItems.push('<div class="meta-item"><span class="meta-k">💰 费用:</span> ' + escapeHtml(costStr) + '</div>');
+        metaItems.push('<div class="meta-item"><span class="meta-k">费用:</span> ' + escapeHtml(costStr) + '</div>');
       }
       if (item.website) {
-        metaItems.push('<div class="meta-item"><span class="meta-k">🌐 官网:</span> <a href="' + escapeHtml(item.website) + '" target="_blank" rel="noopener noreferrer" class="meta-link">访问官网 ↗</a></div>');
+        metaItems.push('<div class="meta-item"><span class="meta-k">官网:</span> <a href="' + escapeHtml(item.website) + '" target="_blank" rel="noopener noreferrer" class="meta-link">访问官网 ↗</a></div>');
       }
 
-      var notesHtml = item.notes ? '<div class="sub-notes">📝 ' + escapeHtml(item.notes) + '</div>' : '';
+      var notesHtml = item.notes ? '<div class="sub-notes">' + escapeHtml(item.notes) + '</div>' : '';
 
       card.innerHTML =
-        '<div class="sub-card-header">' +
-          '<div class="sub-card-title-wrap">' +
-            '<input type="checkbox" class="sub-card-check" ' + (isEnabled ? 'checked' : '') + ' data-action="toggle" title="勾选以参与批量转换">' +
-            '<span class="sub-card-title">' + escapeHtml(item.name || '未命名订阅') + '</span>' +
-            '<span class="sub-status-badge ' + exp.cls + '">' + exp.text + '</span>' +
+        '<div>' +
+          '<div class="sub-card-header">' +
+            '<div class="sub-card-title-wrap">' +
+              '<input type="checkbox" class="sub-card-check" ' + (isEnabled ? 'checked' : '') + ' data-action="toggle" title="勾选以参与批量转换">' +
+              '<span class="sub-card-title">' + escapeHtml(item.name || '未命名订阅') + '</span>' +
+              '<span class="sub-status-badge ' + exp.cls + '">' + exp.text + '</span>' +
+            '</div>' +
+            '<div class="sub-card-actions">' +
+              '<button type="button" class="btn-card-action" data-action="edit">编辑</button>' +
+              '<button type="button" class="btn-card-action del" data-action="delete">删除</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="sub-card-actions">' +
-            '<button type="button" class="btn-card-action" data-action="edit">编辑</button>' +
-            '<button type="button" class="btn-card-action del" data-action="delete">删除</button>' +
-          '</div>' +
+          (metaItems.length ? '<div class="sub-meta-grid">' + metaItems.join('') + '</div>' : '') +
+          notesHtml +
         '</div>' +
-        (metaItems.length ? '<div class="sub-meta-grid">' + metaItems.join('') + '</div>' : '') +
-        notesHtml +
         '<div class="sub-card-footer">' +
           '<span class="sub-url-box" title="' + escapeHtml(item.url) + '">' + escapeHtml(item.url) + '</span>' +
           '<div class="sub-url-actions">' +
@@ -1755,7 +2609,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       .replace(/'/g, '&#39;');
   }
 
-  // Card Event Delegation
   $('subList').addEventListener('click', function (e) {
     var btn = e.target.closest('[data-action]');
     if (!btn) return;
@@ -1781,7 +2634,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     } else if (action === 'copy') {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(item.url).then(function () {
-          btn.textContent = '已复制 ✓';
+          btn.textContent = '已复制';
           btn.classList.add('copied');
           setTimeout(function () {
             btn.textContent = '复制链接';
@@ -1799,14 +2652,13 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       }
     } else if (action === 'convert-single') {
       $('urls').value = item.url;
-      saveFormState();
+      onFormChanged();
       switchTab('convert');
-      $('genBtn').click();
+      generateResult();
       showToast('已载入并生成转换');
     }
   });
 
-  // Batch Convert Action
   $('batchConvertBtn').addEventListener('click', function () {
     var list = getSubscriptions();
     var enabledUrls = list.filter(function (x) { return x.enabled !== false; })
@@ -1814,18 +2666,17 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
       .filter(function (u) { return u && u.trim().length > 0; });
 
     if (!enabledUrls.length) {
-      alert('请先勾选至少一个订阅');
+      showToast('请先勾选至少一个订阅');
       return;
     }
 
     $('urls').value = enabledUrls.join('\n');
-    saveFormState();
+    onFormChanged();
     switchTab('convert');
-    $('genBtn').click();
+    generateResult();
     showToast('已载入 ' + enabledUrls.length + ' 个订阅并生成转换');
   });
 
-  // Synergy from Convert Tab
   $('importFromSubsBtn').addEventListener('click', function () {
     var list = getSubscriptions();
     var enabledUrls = list.filter(function (x) { return x.enabled !== false; })
@@ -1838,20 +2689,20 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
           switchTab('manage');
         }
       } else {
-        alert('订阅库中没有勾选启用的订阅，请在「我的订阅」中勾选后导入。');
+        showToast('订阅库中没有勾选启用的订阅，请在「我的订阅」中勾选后导入');
       }
       return;
     }
 
     $('urls').value = enabledUrls.join('\n');
-    saveFormState();
+    onFormChanged();
     showToast('已从订阅库导入 ' + enabledUrls.length + ' 条订阅');
   });
 
   $('saveUrlsToSubBtn').addEventListener('click', function () {
     var raw = $('urls').value.trim();
     if (!raw) {
-      alert('请先在上方输入框粘贴订阅链接');
+      showToast('请先在上方输入框粘贴订阅链接');
       $('urls').focus();
       return;
     }
@@ -1862,9 +2713,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     });
   });
 
-  // ==========================================
-  // 3. Add / Edit Subscription Dialog
-  // ==========================================
   var subDialog = $('subDialog');
   var subDialogInitialState = null;
   var subDialogMouseDownInside = false;
@@ -2002,7 +2850,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   $('subDialogClose').addEventListener('click', closeSubDialog);
   $('subDialogCancel').addEventListener('click', closeSubDialog);
 
-  // Light dismiss on backdrop click: intercept if form is dirty
   subDialog.addEventListener('click', function (e) {
     if (e.target !== subDialog) return;
     if (subDialogMouseDownInside) {
@@ -2026,7 +2873,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     closeSubDialog();
   });
 
-  // Intercept Esc key when form is dirty
   subDialog.addEventListener('cancel', function (e) {
     if (!subConfirmBox.classList.contains('hidden')) {
       e.preventDefault();
@@ -2127,9 +2973,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     return false;
   });
 
-  // ==========================================
-  // 4. Backup & Restore Dialog
-  // ==========================================
   var backupDialog = $('backupDialog');
 
   $('btnOpenBackup').addEventListener('click', function () {
@@ -2202,14 +3045,14 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
   $('doImportBtn').addEventListener('click', function () {
     var raw = $('importJsonArea').value.trim();
     if (!raw) {
-      alert('请先选择备份文件或粘贴 JSON 数据');
+      showToast('请先选择备份文件或粘贴 JSON 数据');
       return;
     }
     var parsed;
     try {
       parsed = JSON.parse(raw);
     } catch (e) {
-      alert('JSON 格式不正确，解析失败：' + e.message);
+      showToast('JSON 格式不正确，解析失败');
       return;
     }
 
@@ -2219,7 +3062,7 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     } else if (parsed && Array.isArray(parsed.items)) {
       incomingItems = parsed.items;
     } else {
-      alert('未识别到有效的订阅数组');
+      showToast('未识别到有效的订阅数组');
       return;
     }
 
@@ -2235,10 +3078,8 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     if (mode === 'overwrite') {
       finalList = incomingItems;
     } else {
-      // Merge by URL
       finalList = currentList.slice();
       var existingUrls = new Set(currentList.map(function (x) { return x.url; }));
-      var addedCount = 0;
       incomingItems.forEach(function (newItem) {
         if (!newItem.url) return;
         if (!existingUrls.has(newItem.url)) {
@@ -2247,7 +3088,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
           }
           finalList.push(newItem);
           existingUrls.add(newItem.url);
-          addedCount++;
         }
       });
     }
@@ -2257,7 +3097,6 @@ var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof 
     showToast('成功导入 ' + incomingItems.length + ' 条订阅记录');
   });
 
-  // Listen for storage events from other tabs
   window.addEventListener('storage', function (e) {
     if (e.key === STORE_KEY_SUBS) {
       renderSubscriptions();
