@@ -26,6 +26,7 @@ type lineParser func(uri string) (*proxy.Proxy, error)
 var schemeOrder = []string{
 	"naive+https://",
 	"naive+quic://",
+	"shadowquic://",
 	"hysteria2://",
 	"hysteria://",
 	"wireguard://",
@@ -36,6 +37,7 @@ var schemeOrder = []string{
 	"socks://",
 	"trojan://",
 	"anytls://",
+	"sudoku://",
 	"snell://",
 	"vmess://",
 	"vless://",
@@ -47,6 +49,7 @@ var schemeOrder = []string{
 	"hy2://",
 	"hy://",
 	"wg://",
+	"sq://",
 	"tg://socks",
 }
 
@@ -69,6 +72,9 @@ var registry = map[string]lineParser{
 	"socks4a://":     parseSOCKS,
 	"tg://socks":     parseSOCKS,
 	"anytls://":      parseAnyTLS,
+	"sudoku://":      parseSudoku,
+	"shadowquic://":  parseShadowQUIC,
+	"sq://":          parseShadowQUIC,
 	"snell://":       parseSnell,
 	"ssh://":         parseSSH,
 	"naive+https://": parseNaive,

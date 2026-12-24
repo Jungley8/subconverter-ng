@@ -82,7 +82,7 @@ func nodeShareLink(n *proxy.Proxy) (string, bool) {
 
 	case "vless":
 		q := url.Values{}
-		q.Set("encryption", "none")
+		q.Set("encryption", firstNonEmptyStr(cs(c, "encryption"), "none"))
 		ro := cmap(c, "reality-opts")
 		switch {
 		case len(ro) > 0:
@@ -146,6 +146,18 @@ func nodeShareLink(n *proxy.Proxy) (string, bool) {
 		}
 		return shareAnyTLS(n), true
 
+	case "sudoku":
+		if cs(c, "key") == "" {
+			return "", false
+		}
+		return shareSudoku(n), true
+
+	case "shadowquic":
+		if cs(c, "username") == "" || cs(c, "password") == "" {
+			return "", false
+		}
+		return shareShadowQUIC(n), true
+
 	case "hysteria2":
 		q := url.Values{}
 		if sni := cs(c, "sni"); sni != "" {
@@ -158,8 +170,32 @@ func nodeShareLink(n *proxy.Proxy) (string, bool) {
 			q.Set("obfs", obfs)
 			q.Set("obfs-password", cs(c, "obfs-password"))
 		}
+		if v := ci(c, "obfs-min-packet-size"); v > 0 {
+			q.Set("minPacketSize", strconv.Itoa(v))
+		}
+		if v := ci(c, "obfs-max-packet-size"); v > 0 {
+			q.Set("maxPacketSize", strconv.Itoa(v))
+		}
 		if alpn := joinAny(c["alpn"]); alpn != "" {
 			q.Set("alpn", alpn)
+		}
+		if fp := cs(c, "fingerprint"); fp != "" {
+			q.Set("pinSHA256", fp)
+		}
+		if ports := cs(c, "ports"); ports != "" {
+			q.Set("mport", ports)
+		}
+		if hop := cs(c, "hop-interval"); hop != "" {
+			q.Set("hop-interval", hop)
+		}
+		if up := cs(c, "up"); up != "" {
+			q.Set("up", up)
+		}
+		if down := cs(c, "down"); down != "" {
+			q.Set("down", down)
+		}
+		if bbr := cs(c, "bbr-profile"); bbr != "" {
+			q.Set("bbr-profile", bbr)
 		}
 		link := "hysteria2://" + cs(c, "password") + "@" + hostport
 		if enc := q.Encode(); enc != "" {

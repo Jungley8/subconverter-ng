@@ -531,6 +531,12 @@ func (r *surgeRenderer) nodeLine(n *proxy.Proxy) (string, string) {
 
 	case "mieru":
 		return "", "mieru is not supported by the surge family"
+
+	case "sudoku":
+		return "", "sudoku is not supported by the surge family"
+
+	case "shadowquic":
+		return "", "shadowquic is not supported by the surge family"
 	}
 	return "", "unsupported by target"
 }

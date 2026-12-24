@@ -178,6 +178,10 @@ var protocolAliases = map[string]string{
 	"amneziawg":    "awg",
 	"tuic4":        "tuic4",
 	"tuicv4":       "tuic4",
+	"sudoku":       "sudoku",
+	"tsudoku":      "sudoku",
+	"shadowquic":   "shadowquic",
+	"sq":           "shadowquic",
 }
 
 // CanonicalProtocol normalizes a protocol name or alias to its standard form.

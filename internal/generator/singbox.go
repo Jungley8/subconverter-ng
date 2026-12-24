@@ -31,10 +31,13 @@ var defaultSingboxVersion = Version{Major: 1, Minor: 14}
 // singboxSchema aggregates the schema switches enabled by the declared sing-box
 // version (based on the official deprecation notes).
 type singboxSchema struct {
-	actions   bool // >=1.11: hijack-dns/reject rule actions, no block/dns-out outbounds
-	newDNS    bool // >=1.12: new DNS server format ({type, server} instead of address URLs)
-	ruleSets  bool // >=1.12: geosite/geoip inline fields -> remote rule_set references
-	endpoints bool // >=1.13: WireGuard moved from outbound to endpoint
+	actions        bool // >=1.11: hijack-dns/reject rule actions, no block/dns-out outbounds
+	hy2Ports       bool // >=1.11: hysteria2 server_ports and hop_interval
+	newDNS         bool // >=1.12: new DNS server format ({type, server} instead of address URLs)
+	ruleSets       bool // >=1.12: geosite/geoip inline fields -> remote rule_set references
+	endpoints      bool // >=1.13: WireGuard moved from outbound to endpoint
+	hy2v114        bool // >=1.14: hysteria2 gecko obfs, hop_interval_max, bbr_profile, realm
+	masqueEndpoint bool // >=1.15: masque-client endpoint
 }
 
 // singboxSchemaFor derives the schema switches from the declared version,
@@ -45,10 +48,13 @@ func singboxSchemaFor(opts Options) *singboxSchema {
 		ver = &defaultSingboxVersion
 	}
 	return &singboxSchema{
-		actions:   ver.AtLeast(1, 11),
-		newDNS:    ver.AtLeast(1, 12),
-		ruleSets:  ver.AtLeast(1, 12),
-		endpoints: ver.AtLeast(1, 13),
+		actions:        ver.AtLeast(1, 11),
+		hy2Ports:       ver.AtLeast(1, 11),
+		newDNS:         ver.AtLeast(1, 12),
+		ruleSets:       ver.AtLeast(1, 12),
+		endpoints:      ver.AtLeast(1, 13),
+		hy2v114:        ver.AtLeast(1, 14),
+		masqueEndpoint: ver.AtLeast(1, 15),
 	}
 }
 
@@ -263,8 +269,21 @@ func nodeOutbounds(nodes []*proxy.Proxy, opts Options, schema *singboxSchema, re
 					continue
 				}
 			}
+			// Hysteria2 Gecko obfs and Realm NAT traversal were introduced in sing-box 1.14.
+			if n.Type == "hysteria2" && !opts.TargetVersion.AtLeast(1, 14) {
+				if strings.EqualFold(cs(n.Clash, "obfs"), "gecko") {
+					res.SkippedNodes = append(res.SkippedNodes,
+						fmt.Sprintf("%s (%s: gecko obfs requires sing-box >= 1.14)", n.Name, n.Type))
+					continue
+				}
+				if cb(cmap(n.Clash, "realm-opts"), "enable") {
+					res.SkippedNodes = append(res.SkippedNodes,
+						fmt.Sprintf("%s (%s: realm requires sing-box >= 1.14)", n.Name, n.Type))
+					continue
+				}
+			}
 		}
-		if reason := singboxSkipReason(n); reason != "" {
+		if reason := singboxSkipReason(n, schema); reason != "" {
 			res.SkippedNodes = append(res.SkippedNodes, n.Name+" ("+n.Type+": "+reason+")")
 			continue
 		}
@@ -274,7 +293,13 @@ func nodeOutbounds(nodes []*proxy.Proxy, opts Options, schema *singboxSchema, re
 			allNames = append(allNames, n.Name)
 			continue
 		}
-		obs, ok := singboxOutboundsForNode(n, usedTags)
+		if n.Type == "masque" && schema != nil && schema.masqueEndpoint {
+			endpoints = append(endpoints, nodeSingboxMasqueEndpoint(n))
+			emitted[n.Name] = true
+			allNames = append(allNames, n.Name)
+			continue
+		}
+		obs, ok := singboxOutboundsForNode(n, usedTags, schema)
 		if !ok {
 			res.SkippedNodes = append(res.SkippedNodes, n.Name+" ("+n.Type+": unsupported by sing-box generator)")
 			continue
@@ -431,7 +456,7 @@ func singboxRouteRule(r Rule, emitted, groupNames map[string]bool, schema *singb
 }
 
 // nodeSingboxOutbound builds the sing-box outbound object for one node.
-func nodeSingboxOutbound(n *proxy.Proxy) (map[string]any, bool) {
+func nodeSingboxOutbound(n *proxy.Proxy, schema *singboxSchema) (map[string]any, bool) {
 	c := n.Clash
 	base := map[string]any{
 		"tag":         n.Name,
@@ -515,7 +540,75 @@ func nodeSingboxOutbound(n *proxy.Proxy) (map[string]any, bool) {
 		base["type"] = "hysteria2"
 		base["password"] = cs(c, "password")
 		if obfs := cs(c, "obfs"); obfs != "" {
-			base["obfs"] = map[string]any{"type": obfs, "password": cs(c, "obfs-password")}
+			ob := map[string]any{"type": obfs, "password": cs(c, "obfs-password")}
+			if schema != nil && schema.hy2v114 && strings.EqualFold(obfs, "gecko") {
+				if v := ci(c, "obfs-min-packet-size"); v > 0 {
+					ob["min_packet_size"] = v
+				}
+				if v := ci(c, "obfs-max-packet-size"); v > 0 {
+					ob["max_packet_size"] = v
+				}
+			}
+			base["obfs"] = ob
+		}
+		if up := parseMbps(cs(c, "up")); up > 0 {
+			base["up_mbps"] = up
+		}
+		if down := parseMbps(cs(c, "down")); down > 0 {
+			base["down_mbps"] = down
+		}
+		if schema != nil && schema.hy2Ports {
+			if ports := cs(c, "ports"); ports != "" {
+				var sp []string
+				for _, part := range strings.Split(ports, ",") {
+					part = strings.TrimSpace(part)
+					if part == "" {
+						continue
+					}
+					sp = append(sp, strings.ReplaceAll(part, "-", ":"))
+				}
+				if len(sp) > 0 {
+					base["server_ports"] = sp
+					delete(base, "server_port")
+				}
+			}
+			if hop := cs(c, "hop-interval"); hop != "" {
+				if lo, hi, ok := strings.Cut(hop, "-"); ok {
+					lo, hi = strings.TrimSpace(lo), strings.TrimSpace(hi)
+					if lo != "" {
+						base["hop_interval"] = ensureDurationSeconds(lo)
+					}
+					if hi != "" && schema.hy2v114 {
+						base["hop_interval_max"] = ensureDurationSeconds(hi)
+					}
+				} else {
+					base["hop_interval"] = ensureDurationSeconds(hop)
+				}
+			}
+		}
+		if schema != nil && schema.hy2v114 {
+			if bbr := cs(c, "bbr-profile"); bbr != "" {
+				base["bbr_profile"] = bbr
+			}
+			if ro := cmap(c, "realm-opts"); cb(ro, "enable") {
+				realm := map[string]any{}
+				if v := cs(ro, "server-url"); v != "" {
+					realm["server_url"] = v
+				}
+				if v := cs(ro, "token"); v != "" {
+					realm["token"] = v
+				}
+				if v := cs(ro, "realm-id"); v != "" {
+					realm["realm_id"] = v
+				}
+				if stuns := splitAny(ro["stun-servers"]); len(stuns) > 0 {
+					realm["stun_servers"] = stuns
+				}
+				base["realm"] = realm
+				delete(base, "server")
+				delete(base, "server_port")
+				delete(base, "server_ports")
+			}
 		}
 		base["tls"] = singboxTLS(c, getSNI(c), true)
 		return base, true

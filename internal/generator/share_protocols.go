@@ -133,6 +133,108 @@ func shareAnyTLS(n *proxy.Proxy) string {
 	return link + "#" + encodeFragment(n.Name)
 }
 
+// shareSudoku renders a sudoku:// share link that round-trips through parser.parseSudoku.
+func shareSudoku(n *proxy.Proxy) string {
+	c := n.Clash
+	q := url.Values{}
+	if v := cs(c, "aead-method"); v != "" {
+		q.Set("aead-method", v)
+	}
+	if v := ci(c, "padding-min"); v > 0 {
+		q.Set("padding-min", strconv.Itoa(v))
+	}
+	if v := ci(c, "padding-max"); v > 0 {
+		q.Set("padding-max", strconv.Itoa(v))
+	}
+	if v := cs(c, "table-type"); v != "" {
+		q.Set("table-type", v)
+	}
+	if v := cs(c, "custom-table"); v != "" {
+		q.Set("custom-table", v)
+	}
+	if v := joinAny(c["custom-tables"]); v != "" {
+		q.Set("custom-tables", v)
+	}
+	if v := cs(c, "multiplex"); v != "" {
+		q.Set("multiplex", v)
+	}
+	if cb(c, "enable-pure-downlink") {
+		q.Set("enable-pure-downlink", "1")
+	}
+	if hm := cmap(c, "httpmask"); len(hm) > 0 {
+		if cb(hm, "disable") {
+			q.Set("httpmask-disable", "1")
+		}
+		if v := cs(hm, "mode"); v != "" {
+			q.Set("httpmask-mode", v)
+		}
+		if cb(hm, "tls") {
+			q.Set("httpmask-tls", "1")
+		}
+		if v := cs(hm, "host"); v != "" {
+			q.Set("httpmask-host", v)
+		}
+		if v := cs(hm, "path-root"); v != "" {
+			q.Set("httpmask-path-root", v)
+		}
+		if v := cs(hm, "multiplex"); v != "" {
+			q.Set("httpmask-multiplex", v)
+		}
+	}
+	link := "sudoku://" + url.User(cs(c, "key")).String() + "@" + hostPort(c)
+	if enc := q.Encode(); enc != "" {
+		link += "?" + enc
+	}
+	return link + "#" + encodeFragment(n.Name)
+}
+
+// shareShadowQUIC renders a shadowquic:// share link that round-trips through parser.parseShadowQUIC.
+func shareShadowQUIC(n *proxy.Proxy) string {
+	c := n.Clash
+	q := url.Values{}
+	if v := cs(c, "sni"); v != "" {
+		q.Set("sni", v)
+	}
+	if v := joinAny(c["alpn"]); v != "" {
+		q.Set("alpn", v)
+	}
+	if v := joinAny(c["quic-versions"]); v != "" {
+		q.Set("quic-versions", v)
+	}
+	if cb(c, "udp-over-stream") {
+		q.Set("udp-over-stream", "1")
+	}
+	if cb(c, "zero-rtt") {
+		q.Set("zero-rtt", "1")
+	}
+	if v := ci(c, "keep-alive-interval"); v > 0 {
+		q.Set("keep-alive-interval", strconv.Itoa(v))
+	}
+	if v := cs(c, "congestion-controller"); v != "" {
+		q.Set("congestion-controller", v)
+	}
+	if v := cs(c, "up"); v != "" {
+		q.Set("up", v)
+	}
+	if v := cs(c, "down"); v != "" {
+		q.Set("down", v)
+	}
+	if v := ci(c, "cwnd"); v > 0 {
+		q.Set("cwnd", strconv.Itoa(v))
+	}
+	if v := cs(c, "bbr-profile"); v != "" {
+		q.Set("bbr-profile", v)
+	}
+	if cb(c, "disable-mtu-discovery") {
+		q.Set("disable-mtu-discovery", "1")
+	}
+	link := "shadowquic://" + url.UserPassword(cs(c, "username"), cs(c, "password")).String() + "@" + hostPort(c)
+	if enc := q.Encode(); enc != "" {
+		link += "?" + enc
+	}
+	return link + "#" + encodeFragment(n.Name)
+}
+
 // awgQueryKeys are the AmneziaWG keys the share-link query carries. It matches
 // the set the parser accepts so a link round-trips.
 var awgQueryKeys = []string{

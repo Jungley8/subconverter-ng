@@ -15,13 +15,15 @@ func looksLikeSingboxJSON(text string) bool {
 	if !strings.HasPrefix(text, "{") && !strings.HasPrefix(text, "[") {
 		return false
 	}
-	// A sing-box config or payload distinctly contains "outbounds" or ("server_port" and "type").
+	// A sing-box config or payload distinctly contains "outbounds", "endpoints", or ("server_port" and "type").
 	return strings.Contains(text, `"outbounds"`) ||
+		strings.Contains(text, `"endpoints"`) ||
 		(strings.Contains(text, `"server_port"`) && strings.Contains(text, `"type"`))
 }
 
 type singboxDoc struct {
 	Outbounds []map[string]any `json:"outbounds"`
+	Endpoints []map[string]any `json:"endpoints"`
 }
 
 // nonProxyOutbounds are sing-box internal/routing outbound types that do not represent
@@ -39,6 +41,7 @@ var nonProxyOutbounds = map[string]bool{
 func parseSingboxJSON(text string) ([]*proxy.Proxy, []string, error) {
 	text = strings.TrimSpace(text)
 	var rawOutbounds []map[string]any
+	var rawEndpoints []map[string]any
 
 	if strings.HasPrefix(text, "[") {
 		if err := json.Unmarshal([]byte(text), &rawOutbounds); err != nil {
@@ -50,6 +53,7 @@ func parseSingboxJSON(text string) ([]*proxy.Proxy, []string, error) {
 			return nil, nil, fmt.Errorf("singbox json: %w", err)
 		}
 		rawOutbounds = doc.Outbounds
+		rawEndpoints = doc.Endpoints
 	}
 
 	var nodes []*proxy.Proxy
@@ -116,6 +120,15 @@ func parseSingboxJSON(text string) ([]*proxy.Proxy, []string, error) {
 		nodes = append(nodes, p)
 	}
 
+	for _, ep := range rawEndpoints {
+		p, err := parseSingboxEndpoint(ep)
+		if err != nil || p == nil {
+			skipped = append(skipped, fmt.Sprintf("%v", ep))
+			continue
+		}
+		nodes = append(nodes, p)
+	}
+
 	return nodes, skipped, nil
 }
 
@@ -144,11 +157,16 @@ func mergeSingboxShadowTLS(st, ss map[string]any) *proxy.Proxy {
 }
 
 func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) (*proxy.Proxy, error) {
-	if tag == "" || server == "" || port == 0 {
-		// Some local/special nodes (like wireguard without server_port in old schemas) might differ,
-		// but standard outbound proxy nodes must have host and port.
-		if typ != "wireguard" {
-			return nil, fmt.Errorf("missing tag/server/port")
+	if tag == "" {
+		return nil, fmt.Errorf("missing tag")
+	}
+	if server == "" || port == 0 {
+		// WireGuard may omit server_port in old schemas; Hysteria2 may use server_ports
+		// (instead of server_port) or realm (instead of server/server_port).
+		allowPartial := typ == "wireguard" ||
+			((typ == "hysteria2" || typ == "hy2") && (len(cmap(ob, "realm")) > 0 || (server != "" && len(stringList(ob["server_ports"])) > 0)))
+		if !allowPartial {
+			return nil, fmt.Errorf("missing server/port")
 		}
 	}
 
@@ -218,6 +236,9 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		if flow := cs(ob, "flow"); flow != "" {
 			p.Set("flow", flow)
 		}
+		if enc := cs(ob, "encryption"); enc != "" && !strings.EqualFold(enc, "none") {
+			p.Set("encryption", enc)
+		}
 		extractSingboxTLS(p, cmap(ob, "tls"))
 		extractSingboxTransport(p, cmap(ob, "transport"))
 		if cb(ob, "tcp_fast_open") {
@@ -244,6 +265,51 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 		if obfs := cmap(ob, "obfs"); obfs != nil {
 			p.Set("obfs", cs(obfs, "type"))
 			p.Set("obfs-password", cs(obfs, "password"))
+			if v := ci(obfs, "min_packet_size"); v > 0 {
+				p.SetRaw("obfs-min-packet-size", v)
+			}
+			if v := ci(obfs, "max_packet_size"); v > 0 {
+				p.SetRaw("obfs-max-packet-size", v)
+			}
+		}
+		if sp := stringList(ob["server_ports"]); len(sp) > 0 {
+			converted := make([]string, 0, len(sp))
+			for _, item := range sp {
+				converted = append(converted, strings.ReplaceAll(item, ":", "-"))
+			}
+			p.Set("ports", strings.Join(converted, ","))
+		}
+		hopMin := strings.TrimSuffix(cs(ob, "hop_interval"), "s")
+		hopMax := strings.TrimSuffix(cs(ob, "hop_interval_max"), "s")
+		if hopMin != "" && hopMax != "" {
+			p.Set("hop-interval", hopMin+"-"+hopMax)
+		} else if hopMin != "" {
+			p.Set("hop-interval", hopMin)
+		}
+		if up := ci(ob, "up_mbps"); up > 0 {
+			p.Set("up", fmt.Sprintf("%d Mbps", up))
+		}
+		if down := ci(ob, "down_mbps"); down > 0 {
+			p.Set("down", fmt.Sprintf("%d Mbps", down))
+		}
+		if bbr := cs(ob, "bbr_profile"); bbr != "" {
+			p.Set("bbr-profile", bbr)
+		}
+		if realm := cmap(ob, "realm"); len(realm) > 0 {
+			ro := map[string]any{"enable": true}
+			if v := cs(realm, "server_url"); v != "" {
+				ro["server-url"] = v
+			}
+			if v := cs(realm, "token"); v != "" {
+				ro["token"] = v
+			}
+			if v := cs(realm, "realm_id"); v != "" {
+				ro["realm-id"] = v
+			}
+			if stuns := stringList(realm["stun_servers"]); len(stuns) > 0 {
+				ro["stun-servers"] = stuns
+			}
+			p.Set("realm-opts", ro)
 		}
 		extractSingboxTLS(p, cmap(ob, "tls"))
 		return p, nil
@@ -388,9 +454,166 @@ func parseSingboxOutbound(typ, tag, server string, port int, ob map[string]any) 
 			p.Set("reserved", rsvInts)
 		}
 		return p, nil
+
+	case "sudoku", "tsudoku":
+		key := cs(ob, "key")
+		if key == "" {
+			return nil, fmt.Errorf("sudoku: missing key")
+		}
+		p := proxy.New("sudoku", tag, server, port)
+		p.Set("key", key)
+		p.Set("aead-method", firstNonEmptyStr(cs(ob, "aead_method"), cs(ob, "aead-method")))
+		if v := ci(ob, "padding_min"); v > 0 {
+			p.SetRaw("padding-min", v)
+		}
+		if v := ci(ob, "padding_max"); v > 0 {
+			p.SetRaw("padding-max", v)
+		}
+		p.Set("table-type", firstNonEmptyStr(cs(ob, "table_type"), cs(ob, "table-type")))
+		p.Set("custom-table", firstNonEmptyStr(cs(ob, "custom_table"), cs(ob, "custom-table")))
+		if cts := stringList(ob["custom_tables"]); len(cts) > 0 {
+			p.Set("custom-tables", cts)
+		}
+		p.Set("multiplex", cs(ob, "multiplex"))
+		if cb(ob, "enable_pure_downlink") {
+			p.SetRaw("enable-pure-downlink", true)
+		}
+		if hm := cmap(ob, "httpmask"); len(hm) > 0 {
+			p.Set("httpmask", hm)
+		} else if hm := cmap(ob, "http_mask"); len(hm) > 0 {
+			p.Set("httpmask", hm)
+		}
+		return p, nil
+
+	case "shadowquic", "sq":
+		user := cs(ob, "username")
+		pass := cs(ob, "password")
+		if user == "" || pass == "" {
+			return nil, fmt.Errorf("shadowquic: missing username or password")
+		}
+		p := proxy.New("shadowquic", tag, server, port)
+		p.Set("username", user)
+		p.Set("password", pass)
+		p.Set("sni", firstNonEmptyStr(cs(ob, "sni"), cs(cmap(ob, "tls"), "server_name")))
+		if alpn := stringList(ob["alpn"]); len(alpn) > 0 {
+			p.Set("alpn", alpn)
+		}
+		if qv := stringList(ob["quic_versions"]); len(qv) > 0 {
+			p.Set("quic-versions", qv)
+		}
+		if cb(ob, "udp_over_stream") {
+			p.SetRaw("udp-over-stream", true)
+		}
+		if cb(ob, "zero_rtt") {
+			p.SetRaw("zero-rtt", true)
+		}
+		if v := ci(ob, "keep_alive_interval"); v > 0 {
+			p.SetRaw("keep-alive-interval", v)
+		}
+		p.Set("congestion-controller", firstNonEmptyStr(cs(ob, "congestion_controller"), cs(ob, "congestion_control")))
+		p.Set("up", cs(ob, "up"))
+		p.Set("down", cs(ob, "down"))
+		if v := ci(ob, "cwnd"); v > 0 {
+			p.SetRaw("cwnd", v)
+		}
+		p.Set("bbr-profile", cs(ob, "bbr_profile"))
+		if cb(ob, "disable_mtu_discovery") {
+			p.SetRaw("disable-mtu-discovery", true)
+		}
+		return p, nil
 	}
 
 	return nil, fmt.Errorf("unsupported singbox outbound type: %s", typ)
+}
+
+// parseSingboxEndpoint parses a sing-box 1.13+ endpoint entry (wireguard,
+// masque-client) into a canonical proxy node.
+func parseSingboxEndpoint(ep map[string]any) (*proxy.Proxy, error) {
+	typ := strings.ToLower(cs(ep, "type"))
+	tag := cs(ep, "tag")
+	if tag == "" {
+		return nil, fmt.Errorf("endpoint missing tag")
+	}
+	switch typ {
+	case "wireguard":
+		var server string
+		var port int
+		var peer map[string]any
+		if peers, ok := ep["peers"].([]any); ok && len(peers) > 0 {
+			peer, _ = peers[0].(map[string]any)
+			server = cs(peer, "address")
+			port = ci(peer, "port")
+		}
+		if server == "" || port == 0 {
+			return nil, fmt.Errorf("wireguard endpoint missing peer address/port")
+		}
+		p := proxy.New("wireguard", tag, server, port)
+		p.Set("private-key", cs(ep, "private_key"))
+		p.Set("public-key", cs(peer, "public_key"))
+		p.Set("pre-shared-key", cs(peer, "pre_shared_key"))
+		for _, addr := range stringList(ep["address"]) {
+			if strings.Contains(addr, ":") {
+				p.Set("ipv6", strings.TrimSuffix(addr, "/128"))
+			} else {
+				p.Set("ip", strings.TrimSuffix(addr, "/32"))
+			}
+		}
+		if mtu := ci(ep, "mtu"); mtu > 0 {
+			p.Set("mtu", mtu)
+		}
+		if allowed := stringList(peer["allowed_ips"]); len(allowed) > 0 {
+			p.Set("allowed-ips", strings.Join(allowed, ","))
+		}
+		if rsv, ok := peer["reserved"].([]any); ok && len(rsv) > 0 {
+			var rsvInts []int
+			for _, r := range rsv {
+				rsvInts = append(rsvInts, anyToInt(r))
+			}
+			p.Set("reserved", rsvInts)
+		}
+		if ka := ci(peer, "persistent_keepalive_interval"); ka > 0 {
+			p.SetRaw("persistent-keepalive", ka)
+		}
+		return p, nil
+
+	case "masque-client", "masque":
+		server := cs(ep, "server")
+		port := ci(ep, "server_port")
+		if server == "" || port == 0 {
+			return nil, fmt.Errorf("masque-client endpoint missing server/server_port")
+		}
+		p := proxy.New("masque", tag, server, port)
+		p.Set("username", cs(ep, "username"))
+		p.Set("password", cs(ep, "password"))
+		p.Set("protocol", cs(ep, "protocol"))
+		p.Set("path", cs(ep, "path"))
+		if hdrs := cmap(ep, "headers"); len(hdrs) > 0 {
+			p.Set("headers", hdrs)
+		}
+		if v := ci(ep, "version"); v > 0 {
+			p.SetRaw("version", v)
+		}
+		if cb(ep, "disable_version_fallback") {
+			p.SetRaw("disable-version-fallback", true)
+		}
+		p.Set("http2-connect-mode", cs(ep, "http2_connect_mode"))
+		if cb(ep, "capsule_include_context_id") {
+			p.SetRaw("capsule-include-context-id", true)
+		}
+		for _, addr := range stringList(ep["address"]) {
+			if strings.Contains(addr, ":") {
+				p.Set("ipv6", strings.TrimSuffix(addr, "/128"))
+			} else {
+				p.Set("ip", strings.TrimSuffix(addr, "/32"))
+			}
+		}
+		if mtu := ci(ep, "mtu"); mtu > 0 {
+			p.Set("mtu", mtu)
+		}
+		extractSingboxTLS(p, cmap(ep, "tls"))
+		return p, nil
+	}
+	return nil, fmt.Errorf("unsupported singbox endpoint type: %s", typ)
 }
 
 func extractSingboxTLS(p *proxy.Proxy, tls map[string]any) {
