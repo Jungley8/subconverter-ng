@@ -49,8 +49,9 @@
 - 在 target 配置中，只有 sing-box 加载 naive。clash target 跳过 naive 节点。
 - 在 target 配置中，只有 Surge 加载 TUIC v4，使用 token 握手。mihomo 与 sing-box 只支持 TUIC v5。
 - 在 target 配置中，只有 mihomo 加载 AmneziaWG。
-- sing-box 跳过 XHTTP 与带非 `none` `encryption` 的 VLESS 节点。
+- sing-box 跳过 XHTTP 与带非 `none` `encryption` 的 VLESS 节点。Surge、Shadowrocket、Loon 与 Quantumult X 也跳过带非 `none` `encryption` 的 VLESS 节点。
 - Surge 只为 VLESS 使用 XHTTP。
+- Surge、Shadowrocket 与 Loon 跳过需要 Realm 或端口跳跃的 Hysteria2 节点。Shadowrocket 与 Loon 也跳过 Gecko 节点。
 - sing-box 列中的版本号是该协议要求的最低 sing-box 版本。
 - sing-box 1.13 及以后把 WireGuard 写成 endpoint，1.15 及以后把 MASQUE 写成 `masque-client` endpoint；解析器同时支持从 sing-box JSON 的 `endpoints` 段读取这两类节点。
 - 从 Surge 读取的 MASQUE 节点没有 ECDSA 密钥对。clash target 跳过这类节点。

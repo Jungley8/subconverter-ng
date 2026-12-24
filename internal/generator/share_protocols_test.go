@@ -507,9 +507,15 @@ func TestShareLinkRoundTrip_ModernProtocols(t *testing.T) {
 	tuic4.Set("password", "v4token")
 	tuic4.Version = 4
 
-	parsed := decodeShareLinks(t, []*proxy.Proxy{snell, snellST, ssh, naive, anytls, tuic4})
-	if len(parsed) != 6 {
-		t.Fatalf("parsed %d links, want 6", len(parsed))
+	sq := proxy.New("shadowquic", "SQ", "sq.example.com", 443)
+	sq.Set("username", "squser")
+	sq.Set("password", "sqpass")
+	sq.Set("sni", "sq.example.com")
+	sq.SetRaw("skip-cert-verify", true)
+
+	parsed := decodeShareLinks(t, []*proxy.Proxy{snell, snellST, ssh, naive, anytls, tuic4, sq})
+	if len(parsed) != 7 {
+		t.Fatalf("parsed %d links, want 7", len(parsed))
 	}
 
 	if got := parsed[0].Clash; got["psk"] != "pskpass" || ci(got, "version") != 4 ||
@@ -532,5 +538,8 @@ func TestShareLinkRoundTrip_ModernProtocols(t *testing.T) {
 	}
 	if parsed[5].Version != 4 || parsed[5].Clash["password"] != "v4token" {
 		t.Errorf("tuic v4 round-trip wrong: version=%d clash=%v", parsed[5].Version, parsed[5].Clash)
+	}
+	if parsed[6].Type != "shadowquic" || !cb(parsed[6].Clash, "skip-cert-verify") || parsed[6].Clash["sni"] != "sq.example.com" {
+		t.Errorf("shadowquic round-trip wrong: %v", parsed[6].Clash)
 	}
 }

@@ -198,6 +198,9 @@ func (r *surgeRenderer) nodeLine(n *proxy.Proxy) (string, string) {
 		if isXHTTP(n.Clash) {
 			return "", "xhttp transport is not supported"
 		}
+		if n.Type == "vless" && hasVlessEncryption(n.Clash) {
+			return "", "vless encryption is not supported"
+		}
 		switch n.Type {
 		case "vmess", "vless", "trojan":
 			if isHTTPUpgrade(n.Clash) {
@@ -210,6 +213,9 @@ func (r *surgeRenderer) nodeLine(n *proxy.Proxy) (string, string) {
 		return "", "unsupported by target"
 	}
 	c := n.Clash
+	if n.Type == "vless" && hasVlessEncryption(c) {
+		return "", "vless encryption is not supported by the surge family"
+	}
 	server := cs(c, "server")
 	port := strconv.Itoa(ci(c, "port"))
 	head := n.Name + " = "
@@ -280,6 +286,12 @@ func (r *surgeRenderer) nodeLine(n *proxy.Proxy) (string, string) {
 		return head + strings.Join(parts, ", "), ""
 
 	case "hysteria2":
+		if cb(cmap(c, "realm-opts"), "enable") {
+			return "", "hysteria2 realm is not supported by the surge family"
+		}
+		if cs(c, "ports") != "" || cs(c, "hop-interval") != "" {
+			return "", "hysteria2 port hopping is not supported by the surge family"
+		}
 		parts := []string{"hysteria2", server, port, "password=" + cs(c, "password")}
 		if sni := getSNI(c); sni != "" {
 			parts = append(parts, "sni="+sni)
@@ -651,6 +663,12 @@ func loonNodeLine(n *proxy.Proxy) (string, bool) {
 		return head + strings.Join(parts, ","), true
 
 	case "hysteria2":
+		if cb(cmap(c, "realm-opts"), "enable") {
+			return "", false
+		}
+		if cs(c, "ports") != "" || cs(c, "hop-interval") != "" {
+			return "", false
+		}
 		parts := []string{"Hysteria2", server, port, q(cs(c, "password"))}
 		if sni := getSNI(c); sni != "" {
 			parts = append(parts, "sni="+sni)

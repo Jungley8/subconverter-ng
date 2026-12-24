@@ -26,7 +26,7 @@ func singboxSkipReason(n *proxy.Proxy, schema *singboxSchema) string {
 	case "trusttunnel":
 		return "trusttunnel is not supported by sing-box"
 	case "vless":
-		if enc := cs(c, "encryption"); enc != "" && !strings.EqualFold(enc, "none") {
+		if hasVlessEncryption(c) {
 			return "vless encryption is not supported by sing-box"
 		}
 	case "tuic":

@@ -474,6 +474,11 @@ func cb(m map[string]any, k string) bool {
 	return false
 }
 
+func hasVlessEncryption(c map[string]any) bool {
+	enc := cs(c, "encryption")
+	return enc != "" && !strings.EqualFold(enc, "none")
+}
+
 // cmap extracts a nested map[string]any.
 func cmap(m map[string]any, k string) map[string]any {
 	mm, _ := m[k].(map[string]any)

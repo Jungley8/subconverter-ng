@@ -228,6 +228,9 @@ func shareShadowQUIC(n *proxy.Proxy) string {
 	if cb(c, "disable-mtu-discovery") {
 		q.Set("disable-mtu-discovery", "1")
 	}
+	if cb(c, "skip-cert-verify") {
+		q.Set("insecure", "1")
+	}
 	link := "shadowquic://" + url.UserPassword(cs(c, "username"), cs(c, "password")).String() + "@" + hostPort(c)
 	if enc := q.Encode(); enc != "" {
 		link += "?" + enc

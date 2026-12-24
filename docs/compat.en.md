@@ -30,8 +30,12 @@ This table shows how each target handles the new protocols and transports. The c
 | SSH | Emits | Emits, minimum 1.5 | Emits | — | — | Emits |
 | naive | Skips (mihomo has no naive) | Emits, minimum 1.13 | — | — | — | Emits |
 | Mieru | Emits | Skips | — | — | — | — |
-| MASQUE | Emits | Skips (sing-box does not treat it as a node) | Emits | — | — | — |
+| MASQUE | Emits | Minimum 1.15 (`masque-client` endpoint); skips below 1.15 | Emits | — | — | — |
 | TrustTunnel | Emits | Skips | Emits | — | — | — |
+| Sudoku | Emits | Skips | Skips | Skips | Skips | Emits |
+| ShadowQUIC | Emits | Skips | Skips | Skips | Skips | Emits |
+| VLESS Encryption | Emits | Skips node (sing-box does not support it) | — | — | — | Emits |
+| Hysteria2 (Gecko / Realm / port hopping) | Emits | Gecko/Realm/`hop_interval_max` minimum 1.14; `server_ports` minimum 1.11 | Gecko emits (`gecko-password`) | — | — | Emits |
 | XHTTP | Emits | Skips node | VLESS only | Emits | — | VLESS/VMess/Trojan |
 | HTTPUpgrade | Emits | Emits | VLESS/VMess/Trojan | Emits | — | VLESS/VMess |
 | AmneziaWG | Emits | Skips node | Skips node | Skips node | Skips node | Emits parameters |
@@ -41,14 +45,15 @@ This table shows how each target handles the new protocols and transports. The c
 Legend: "Emits" means the target produces this protocol. "Skips" means the converter drops the node and logs it. A dash means the target does not provide this protocol.
 
 - Juicity is not supported. No target client loads it.
-- Mieru works in mihomo only. MASQUE and TrustTunnel work in mihomo and Surge only.
+- Mieru, Sudoku and ShadowQUIC work in mihomo only (share links round-trip `sudoku://`, `shadowquic://` / `sq://`). TrustTunnel works in mihomo and Surge only.
 - Only sing-box loads naive in a target config. The clash target skips naive nodes.
 - Only the Surge target loads TUIC v4 with a token handshake. mihomo and sing-box support TUIC v5 only.
 - Only mihomo loads AmneziaWG in a target config.
-- sing-box skips XHTTP nodes.
+- sing-box skips XHTTP nodes and VLESS nodes with an `encryption` other than `none`. Surge, Shadowrocket, Loon and Quantumult X also skip VLESS nodes with an `encryption` other than `none`.
 - Surge uses XHTTP for VLESS only.
+- Surge, Shadowrocket and Loon skip Hysteria2 nodes that need Realm or port hopping. Shadowrocket and Loon also skip Gecko nodes.
 - A number in the sing-box column is the minimum sing-box version.
-- sing-box 1.13 and later write WireGuard as an endpoint. Older releases use the legacy outbound.
+- sing-box 1.13 and later write WireGuard as an endpoint, and 1.15 and later write MASQUE as a `masque-client` endpoint. The parser reads both node kinds from the `endpoints` section of sing-box JSON.
 - A MASQUE node read from Surge has no ECDSA key pair. The clash target skips it.
 - Shadowrocket emits HTTPUpgrade and XHTTP nodes in its `obfs=` form. Loon skips both.
 

@@ -168,7 +168,7 @@ func quanxNodeLine(n *proxy.Proxy) (string, bool) {
 	c := n.Clash
 	// Quantumult X has no ShadowTLS or modern V2Ray transports. Emitting the
 	// underlying node would silently drop the wrapper/transport.
-	if isShadowTLS(c) || isXHTTP(c) || isHTTPUpgrade(c) {
+	if isShadowTLS(c) || isXHTTP(c) || isHTTPUpgrade(c) || (n.Type == "vless" && hasVlessEncryption(c)) {
 		return "", false
 	}
 	addr := cs(c, "server") + ":" + strconv.Itoa(ci(c, "port"))

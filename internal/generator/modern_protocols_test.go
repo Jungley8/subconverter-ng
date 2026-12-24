@@ -204,6 +204,7 @@ func TestV2rayShareLinkModernProtocols(t *testing.T) {
 	sq.Set("password", "pass")
 	sq.Set("sni", "sq.test")
 	sq.Set("bbr-profile", "standard")
+	sq.SetRaw("skip-cert-verify", true)
 
 	vl := proxy.New("vless", "VL-RT", "192.0.2.30", 443)
 	vl.Set("uuid", "11111111-2222-3333-4444-555555555555")
@@ -237,6 +238,7 @@ func TestV2rayShareLinkModernProtocols(t *testing.T) {
 		"httpmask-mode=ws",
 		"shadowquic://alice:pass@192.0.2.20:443?",
 		"bbr-profile=standard",
+		"insecure=1",
 		"encryption=mlkem768x25519plus.native.0rtt.samplekey",
 		"obfs=gecko",
 		"minPacketSize=64",
@@ -266,5 +268,56 @@ func TestAttrAndExcludeModernProtocols(t *testing.T) {
 	out, dropped := filterProtocols([]*proxy.Proxy{su, sq}, ParseProtocolSet("tsudoku,sq"))
 	if dropped != 2 || len(out) != 0 {
 		t.Errorf("expected both dropped, got dropped=%d len=%d", dropped, len(out))
+	}
+}
+
+func TestSurgeFamilyAndQuanXSkipUnsupportedFeatures(t *testing.T) {
+	vlEnc := proxy.New("vless", "VL-Enc", "192.0.2.30", 443)
+	vlEnc.Set("uuid", "11111111-2222-3333-4444-555555555555")
+	vlEnc.Set("encryption", "mlkem768x25519plus.native.1rtt.samplekey")
+	vlEnc.SetRaw("tls", true)
+
+	hyRealm := proxy.New("hysteria2", "HY-Realm", "192.0.2.41", 443)
+	hyRealm.Set("password", "pw")
+	hyRealm.Set("realm-opts", map[string]any{"enable": true, "server-url": "realm.local:8443"})
+
+	hyHop := proxy.New("hysteria2", "HY-Hop", "192.0.2.42", 443)
+	hyHop.Set("password", "pw")
+	hyHop.Set("ports", "443-8443")
+
+	nodes := []*proxy.Proxy{vlEnc, hyRealm, hyHop}
+	gens := []struct {
+		name string
+		fn   func(context.Context, []*proxy.Proxy, *extconfig.Config, Fetcher, Options) (*Result, error)
+	}{
+		{"surge", GenerateSurge},
+		{"shadowrocket", GenerateShadowrocket},
+		{"loon", GenerateLoon},
+	}
+	for _, g := range gens {
+		res, err := g.fn(context.Background(), nodes, modernTestCfg(), nil, Options{})
+		if err != nil {
+			t.Fatalf("%s error: %v", g.name, err)
+		}
+		if len(res.SkippedNodes) != 3 {
+			t.Errorf("%s expected 3 skipped nodes, got %v", g.name, res.SkippedNodes)
+		}
+		out := string(res.Output)
+		for _, ip := range []string{"192.0.2.30", "192.0.2.41", "192.0.2.42"} {
+			if strings.Contains(out, ip) {
+				t.Errorf("%s emitted node %s:\n%s", g.name, ip, out)
+			}
+		}
+	}
+
+	res, err := GenerateQuanX(context.Background(), []*proxy.Proxy{vlEnc}, modernTestCfg(), nil, Options{})
+	if err != nil {
+		t.Fatalf("quanx error: %v", err)
+	}
+	if len(res.SkippedNodes) != 1 {
+		t.Errorf("quanx expected 1 skipped node, got %v", res.SkippedNodes)
+	}
+	if strings.Contains(string(res.Output), "192.0.2.30") {
+		t.Errorf("quanx emitted VL-Enc:\n%s", res.Output)
 	}
 }
