@@ -10,15 +10,25 @@ import (
 // singboxSkipReason reports why a node cannot become a sing-box outbound at all.
 // Version floors are applied before this runs; this covers protocol support and
 // the wrappers sing-box cannot express. An empty result means "renderable".
-func singboxSkipReason(n *proxy.Proxy) string {
+func singboxSkipReason(n *proxy.Proxy, schema *singboxSchema) string {
 	c := n.Clash
 	switch n.Type {
 	case "mieru":
 		return "mieru is not supported by sing-box"
+	case "sudoku":
+		return "sudoku is not supported by sing-box"
+	case "shadowquic":
+		return "shadowquic is not supported by sing-box"
 	case "masque":
-		return "masque is an endpoint in sing-box, not an outbound"
+		if schema == nil || !schema.masqueEndpoint {
+			return "masque is an endpoint in sing-box, not an outbound"
+		}
 	case "trusttunnel":
 		return "trusttunnel is not supported by sing-box"
+	case "vless":
+		if hasVlessEncryption(c) {
+			return "vless encryption is not supported by sing-box"
+		}
 	case "tuic":
 		if n.Version == 4 {
 			return "TUIC v4 is not supported by sing-box"
@@ -59,11 +69,11 @@ func singboxSkipReason(n *proxy.Proxy) string {
 
 // singboxOutboundsForNode renders the outbound(s) for one node. A ShadowTLS-
 // wrapped ss node is the only case with more than one.
-func singboxOutboundsForNode(n *proxy.Proxy, usedTags map[string]bool) ([]map[string]any, bool) {
+func singboxOutboundsForNode(n *proxy.Proxy, usedTags map[string]bool, schema *singboxSchema) ([]map[string]any, bool) {
 	if n.Type == "ss" && isShadowTLS(n.Clash) {
-		return singboxShadowTLSChain(n, usedTags)
+		return singboxShadowTLSChain(n, usedTags, schema)
 	}
-	ob, ok := nodeSingboxOutbound(n)
+	ob, ok := nodeSingboxOutbound(n, schema)
 	if !ok {
 		return nil, false
 	}
@@ -179,8 +189,8 @@ func singboxNaiveOutbound(n *proxy.Proxy) map[string]any {
 // sing-box has no ShadowTLS plugin, so the wrapper is its own outbound and the
 // shadowsocks outbound detours through it. usedTags keeps the derived tag
 // unique against node names and other chains.
-func singboxShadowTLSChain(n *proxy.Proxy, usedTags map[string]bool) ([]map[string]any, bool) {
-	inner, ok := nodeSingboxOutbound(n)
+func singboxShadowTLSChain(n *proxy.Proxy, usedTags map[string]bool, schema *singboxSchema) ([]map[string]any, bool) {
+	inner, ok := nodeSingboxOutbound(n, schema)
 	if !ok {
 		return nil, false
 	}
@@ -273,4 +283,98 @@ func nodeSingboxWireGuardEndpoint(n *proxy.Proxy) map[string]any {
 	}
 	ep["peers"] = []map[string]any{peer}
 	return ep
+}
+
+// nodeSingboxMasqueEndpoint renders a MASQUE node in the masque-client endpoint
+// form introduced in sing-box 1.15.
+func nodeSingboxMasqueEndpoint(n *proxy.Proxy) map[string]any {
+	c := n.Clash
+	ep := map[string]any{
+		"type":        "masque-client",
+		"tag":         n.Name,
+		"server":      cs(c, "server"),
+		"server_port": ci(c, "port"),
+	}
+	if u := cs(c, "username"); u != "" {
+		ep["username"] = u
+	}
+	if pw := cs(c, "password"); pw != "" {
+		ep["password"] = pw
+	}
+	if proto := cs(c, "protocol"); proto != "" {
+		ep["protocol"] = proto
+	}
+	if path := cs(c, "path"); path != "" {
+		ep["path"] = path
+	}
+	if hdrs := cmap(c, "headers"); len(hdrs) > 0 {
+		ep["headers"] = hdrs
+	}
+	if v := ci(c, "version"); v > 0 {
+		ep["version"] = v
+	}
+	if cb(c, "disable-version-fallback") {
+		ep["disable_version_fallback"] = true
+	}
+	if mode := cs(c, "http2-connect-mode"); mode != "" {
+		ep["http2_connect_mode"] = mode
+	}
+	if cb(c, "capsule-include-context-id") {
+		ep["capsule_include_context_id"] = true
+	}
+	var addr []string
+	if ip := cs(c, "ip"); ip != "" {
+		if !strings.Contains(ip, "/") {
+			ip += "/32"
+		}
+		addr = append(addr, ip)
+	}
+	if ipv6 := cs(c, "ipv6"); ipv6 != "" {
+		if !strings.Contains(ipv6, "/") {
+			ipv6 += "/128"
+		}
+		addr = append(addr, ipv6)
+	}
+	if len(addr) > 0 {
+		ep["address"] = addr
+	}
+	if mtu := ci(c, "mtu"); mtu > 0 {
+		ep["mtu"] = mtu
+	}
+	ep["tls"] = singboxTLS(c, getSNI(c), true)
+	return ep
+}
+
+// parseMbps extracts a leading integer Mbps value from strings like "100", "100 Mbps", or "100mbps".
+func parseMbps(s string) int {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0
+	}
+	i := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	if i == 0 {
+		return 0
+	}
+	v, err := strconv.Atoi(s[:i])
+	if err != nil || v <= 0 {
+		return 0
+	}
+	return v
+}
+
+// ensureDurationSeconds turns a bare integer string like "30" into "30s",
+// leaving values that already carry a unit suffix untouched.
+func ensureDurationSeconds(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	last := s[len(s)-1]
+	if last >= '0' && last <= '9' {
+		return s + "s"
+	}
+	return s
 }

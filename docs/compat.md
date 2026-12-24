@@ -30,8 +30,12 @@
 | SSH | 输出 | 输出，最低 1.5 | 输出 | — | — | 输出 |
 | naive | 跳过（mihomo 不支持 naive） | 输出，最低 1.13 | — | — | — | 输出 |
 | Mieru | 输出 | 跳过 | — | — | — | — |
-| MASQUE | 输出 | 跳过（sing-box 不把它当作节点） | 输出 | — | — | — |
+| MASQUE | 输出 | 最低 1.15（`masque-client` endpoint）；<1.15 跳过 | 输出 | — | — | — |
 | TrustTunnel | 输出 | 跳过 | 输出 | — | — | — |
+| Sudoku | 输出 | 跳过 | 跳过 | 跳过 | 跳过 | 输出 |
+| ShadowQUIC | 输出 | 跳过 | 跳过 | 跳过 | 跳过 | 输出 |
+| VLESS Encryption | 输出 | 跳过节点（sing-box 不支持） | — | — | — | 输出 |
+| Hysteria2（Gecko / Realm / 端口跳跃） | 输出 | Gecko/Realm/`hop_interval_max` 最低 1.14；`server_ports` 最低 1.11 | Gecko 输出（`gecko-password`） | — | — | 输出 |
 | XHTTP | 输出 | 跳过节点 | 仅 VLESS | 输出 | — | VLESS/VMess/Trojan |
 | HTTPUpgrade | 输出 | 输出 | VLESS/VMess/Trojan | 输出 | — | VLESS/VMess |
 | AmneziaWG | 输出 | 跳过节点 | 跳过节点 | 跳过节点 | 跳过节点 | 输出参数 |
@@ -41,14 +45,15 @@
 图例：「输出」表示该 target 生成此协议。「跳过」表示转换器丢弃该节点并记入日志。「—」表示该 target 不提供此协议。
 
 - Juicity 不受支持。没有 target 客户端加载它。
-- Mieru 只在 mihomo 中可用。MASQUE 与 TrustTunnel 只在 mihomo 与 Surge 中可用。
+- Mieru、Sudoku、ShadowQUIC 只在 mihomo 中可用（分享链接支持 `sudoku://`、`shadowquic://` / `sq://` 往返）。TrustTunnel 只在 mihomo 与 Surge 中可用。
 - 在 target 配置中，只有 sing-box 加载 naive。clash target 跳过 naive 节点。
 - 在 target 配置中，只有 Surge 加载 TUIC v4，使用 token 握手。mihomo 与 sing-box 只支持 TUIC v5。
 - 在 target 配置中，只有 mihomo 加载 AmneziaWG。
-- sing-box 跳过 XHTTP 节点。
+- sing-box 跳过 XHTTP 与带非 `none` `encryption` 的 VLESS 节点。Surge、Shadowrocket、Loon 与 Quantumult X 也跳过带非 `none` `encryption` 的 VLESS 节点。
 - Surge 只为 VLESS 使用 XHTTP。
+- Surge、Shadowrocket 与 Loon 跳过需要 Realm 或端口跳跃的 Hysteria2 节点。Shadowrocket 与 Loon 也跳过 Gecko 节点。
 - sing-box 列中的版本号是该协议要求的最低 sing-box 版本。
-- sing-box 1.13 及以后把 WireGuard 写成 endpoint。更早的版本写成旧版 outbound。
+- sing-box 1.13 及以后把 WireGuard 写成 endpoint，1.15 及以后把 MASQUE 写成 `masque-client` endpoint；解析器同时支持从 sing-box JSON 的 `endpoints` 段读取这两类节点。
 - 从 Surge 读取的 MASQUE 节点没有 ECDSA 密钥对。clash target 跳过这类节点。
 - Shadowrocket 用 `obfs=` 形式输出 HTTPUpgrade 与 XHTTP 节点。Loon 跳过这两类节点。
 

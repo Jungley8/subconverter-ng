@@ -3,6 +3,7 @@ package parser
 import (
 	"fmt"
 	"net/url"
+	"strconv"
 
 	"github.com/Jungley8/subconverter-ng/internal/proxy"
 )
@@ -35,9 +36,37 @@ func parseHysteria2(uri string) (*proxy.Proxy, error) {
 	if boolish(q.Get("insecure")) || boolish(q.Get("allowInsecure")) {
 		p.SetRaw("skip-cert-verify", true)
 	}
+	if fp := firstNonEmptyStr(q.Get("pinSHA256"), q.Get("fingerprint")); fp != "" {
+		p.Set("fingerprint", fp)
+	}
 	if obfs := q.Get("obfs"); obfs != "" {
 		p.Set("obfs", obfs)
 		p.Set("obfs-password", q.Get("obfs-password"))
+		if v := firstNonEmptyStr(q.Get("minPacketSize"), q.Get("obfs-min-packet-size"), q.Get("min_packet_size")); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				p.SetRaw("obfs-min-packet-size", n)
+			}
+		}
+		if v := firstNonEmptyStr(q.Get("maxPacketSize"), q.Get("obfs-max-packet-size"), q.Get("max_packet_size")); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				p.SetRaw("obfs-max-packet-size", n)
+			}
+		}
+	}
+	if ports := firstNonEmptyStr(q.Get("mport"), q.Get("ports")); ports != "" {
+		p.Set("ports", ports)
+	}
+	if hi := firstNonEmptyStr(q.Get("hop-interval"), q.Get("hop_interval")); hi != "" {
+		p.Set("hop-interval", hi)
+	}
+	if up := firstNonEmptyStr(q.Get("up"), q.Get("upmbps")); up != "" {
+		p.Set("up", up)
+	}
+	if down := firstNonEmptyStr(q.Get("down"), q.Get("downmbps")); down != "" {
+		p.Set("down", down)
+	}
+	if bp := firstNonEmptyStr(q.Get("bbr-profile"), q.Get("bbr_profile")); bp != "" {
+		p.Set("bbr-profile", bp)
 	}
 	if alpn := q.Get("alpn"); alpn != "" {
 		p.Set("alpn", splitALPN(alpn))

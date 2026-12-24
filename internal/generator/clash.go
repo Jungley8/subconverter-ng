@@ -651,6 +651,10 @@ func clashUnsupportedReason(n *proxy.Proxy) string {
 		return "mihomo masque needs an ECDSA key pair"
 	case n.Type == "trusttunnel" && (cs(c, "username") == "" || cs(c, "password") == ""):
 		return "mihomo trusttunnel needs a username and password"
+	case n.Type == "sudoku" && cs(c, "key") == "":
+		return "mihomo sudoku needs a key"
+	case n.Type == "shadowquic" && (cs(c, "username") == "" || cs(c, "password") == ""):
+		return "mihomo shadowquic needs a username and password"
 	case n.Type == "wireguard" && (cs(c, "private-key") == "" || cs(c, "public-key") == ""):
 		return "wireguard needs a private-key and public-key"
 	case isXHTTP(c) && n.Type != "vless":

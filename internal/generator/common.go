@@ -178,6 +178,10 @@ var protocolAliases = map[string]string{
 	"amneziawg":    "awg",
 	"tuic4":        "tuic4",
 	"tuicv4":       "tuic4",
+	"sudoku":       "sudoku",
+	"tsudoku":      "sudoku",
+	"shadowquic":   "shadowquic",
+	"sq":           "shadowquic",
 }
 
 // CanonicalProtocol normalizes a protocol name or alias to its standard form.
@@ -468,6 +472,11 @@ func cb(m map[string]any, k string) bool {
 		return v != 0
 	}
 	return false
+}
+
+func hasVlessEncryption(c map[string]any) bool {
+	enc := cs(c, "encryption")
+	return enc != "" && !strings.EqualFold(enc, "none")
 }
 
 // cmap extracts a nested map[string]any.

@@ -33,6 +33,8 @@ var typeNames = map[string]string{
 	"trusttunnel": "TRUSTTUNNEL",
 	"awg":         "AWG",
 	"tuic4":       "TUIC4",
+	"sudoku":      "SUDOKU",
+	"shadowquic":  "SHADOWQUIC",
 }
 
 func typeName(t string) string {
