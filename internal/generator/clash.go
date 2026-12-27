@@ -655,6 +655,8 @@ func clashUnsupportedReason(n *proxy.Proxy) string {
 		return "mihomo sudoku needs a key"
 	case n.Type == "shadowquic" && (cs(c, "username") == "" || cs(c, "password") == ""):
 		return "mihomo shadowquic needs a username and password"
+	case n.Type == "hysteria2" && (cs(c, "server") == "" || ci(c, "port") == 0):
+		return "mihomo hysteria2 needs a server and port"
 	case n.Type == "wireguard" && (cs(c, "private-key") == "" || cs(c, "public-key") == ""):
 		return "wireguard needs a private-key and public-key"
 	case isXHTTP(c) && n.Type != "vless":

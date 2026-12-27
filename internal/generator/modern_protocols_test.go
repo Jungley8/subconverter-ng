@@ -39,12 +39,21 @@ func TestClashModernProtocolsAndValidation(t *testing.T) {
 	vl.Set("encryption", "mlkem768x25519plus.native.0rtt.samplekey")
 	vl.SetRaw("tls", true)
 
-	res, err := GenerateClash(context.Background(), []*proxy.Proxy{su, suBad, sq, sqBad, vl}, modernTestCfg(), nil, Options{})
+	hyRealmNoServer := proxy.New("hysteria2", "HY-Realm-NoServer", "", 0)
+	hyRealmNoServer.Set("password", "pw")
+	hyRealmNoServer.Set("realm-opts", map[string]any{
+		"enable":     true,
+		"server-url": "https://realm.example.com",
+		"token":      "tok",
+		"realm-id":   "r1",
+	})
+
+	res, err := GenerateClash(context.Background(), []*proxy.Proxy{su, suBad, sq, sqBad, vl, hyRealmNoServer}, modernTestCfg(), nil, Options{})
 	if err != nil {
 		t.Fatalf("GenerateClash error: %v", err)
 	}
-	if len(res.SkippedNodes) != 2 {
-		t.Fatalf("expected 2 skipped nodes, got %v", res.SkippedNodes)
+	if len(res.SkippedNodes) != 3 {
+		t.Fatalf("expected 3 skipped nodes, got %v", res.SkippedNodes)
 	}
 	out := string(res.Output)
 	for _, want := range []string{"type: sudoku", "key: k1", "type: shadowquic", "encryption: mlkem768x25519plus.native.0rtt.samplekey"} {
