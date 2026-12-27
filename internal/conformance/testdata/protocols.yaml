@@ -128,3 +128,57 @@ proxies:
     private-key: "feF3p824XdVkX3JEzMb5/dLkA/kFNP3RqIU6EuQRTsA="
     public-key: "crE5ikHZUC0NG2C0x1M1nzHRWVNXsS6c9tgPOeXCISs="
     ip: 10.0.0.4
+  - name: SUDOKU-1
+    type: sudoku
+    server: 12.0.0.1
+    port: 8443
+    key: "sudoku-secret-key"
+    aead-method: chacha20-poly1305
+    table-type: prefer_ascii
+  - name: SHADOWQUIC-1
+    type: shadowquic
+    server: 12.0.0.2
+    port: 443
+    username: sq-user
+    password: sq-password
+    sni: sq.example.com
+    alpn:
+      - h3
+    congestion-controller: bbr
+    zero-rtt: true
+  - name: VLESS-ENC-1
+    type: vless
+    server: 12.0.0.3
+    port: 443
+    uuid: 11111111-2222-3333-4444-555555555555
+    tls: true
+    servername: vless-enc.example.com
+    encryption: mlkem768x25519plus.native.0rtt.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  - name: HY2-GECKO-1
+    type: hysteria2
+    server: 12.0.0.4
+    port: 443
+    ports: 443-8443
+    hop-interval: 30
+    password: hy2password
+    obfs: gecko
+    obfs-password: geckopass
+    obfs-min-packet-size: 512
+    obfs-max-packet-size: 1200
+    sni: hy2.example.com
+    up: 50 Mbps
+    down: 200 Mbps
+    bbr-profile: standard
+  - name: HY2-REALM-1
+    type: hysteria2
+    server: 12.0.0.5
+    port: 443
+    password: hy2password
+    sni: realm.example.com
+    realm-opts:
+      enable: true
+      server-url: https://realm.example.com
+      token: public
+      realm-id: my-realm-1
+      stun-servers:
+        - stun.nextcloud.com:3478
